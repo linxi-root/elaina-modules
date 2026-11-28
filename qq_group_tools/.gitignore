@@ -1,0 +1,12 @@
+data/config.yaml
+.env
+.env.*
+*.secret
+*.bak
+*.backup
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.DS_Store
+Thumbs.db

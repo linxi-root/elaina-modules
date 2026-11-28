@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审核策略与素材管理</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --bg-accent: #eef3ff;
+    --card: #ffffff;
+    --text: #1c2230;
+    --muted: #6b7385;
+    --line: #e3e7f1;
+    --line-strong: #cfd6e6;
+    --accent: #4f7cf7;
+    --accent-2: #7aa7ff;
+    --accent-soft: rgba(79, 124, 247, .12);
+    --danger: #d64545;
+    --ok: #2f9e66;
+    --warn-bg: #fff7e8;
+    --warn-line: #f1d9ae;
+    --warn-text: #b26a00;
+    --radius: 14px;
+    --shadow-sm: 0 1px 2px rgba(24, 39, 75, .04), 0 4px 14px rgba(24, 39, 75, .05);
+    --shadow-md: 0 10px 30px rgba(24, 39, 75, .10);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 22px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background:
+      radial-gradient(1200px 500px at 12% -10%, var(--bg-accent), transparent 60%),
+      radial-gradient(900px 400px at 100% 0%, #f0eaff, transparent 55%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    font-size: 21px; margin: 0 0 4px; letter-spacing: .3px;
+    background: linear-gradient(92deg, var(--accent), #8a6bff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    display: inline-block;
+  }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2::before {
+    content: ''; width: 4px; height: 15px; border-radius: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; line-height: 1.7; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow-sm); transition: box-shadow .2s ease, transform .2s ease;
+  }
+  .card:hover { box-shadow: var(--shadow-md); }
+  .wide { grid-column: 1 / -1; }
+  .image-layout { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); align-items: start; }
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .row.top { align-items: flex-start; }
+  .row:last-child { margin-bottom: 0; }
+  .row > input, .row > select, .row > textarea { flex: 1 1 160px; min-width: 0; }
+  .grow { flex: 1 1 240px; }
+  .field-label { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .topbar {
+    display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    margin-bottom: 16px; padding: 12px 16px; background: rgba(255, 255, 255, .75);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(8px);
+  }
+  .topbar .bot-picker { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+  .topbar select { min-width: 260px; }
+  input[type="text"], input[type="password"], input[type="datetime-local"], input[type="file"], textarea, select {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px;
+    font: inherit; color: var(--text); background: #fff; transition: border-color .16s ease, box-shadow .16s ease;
+  }
+  input[type="file"] { padding: 7px 10px; background: #fbfcff; }
+  textarea { min-height: 96px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  textarea.group-input { min-height: 72px; }
+  input:hover, textarea:hover, select:hover { border-color: var(--line-strong); }
+  input:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  button {
+    border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 9px;
+    padding: 9px 15px; font: inherit; cursor: pointer; white-space: nowrap;
+    transition: border-color .16s ease, box-shadow .16s ease, transform .06s ease, filter .16s ease;
+  }
+  button:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
+  button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(135deg, var(--accent), #6f8cff); border-color: transparent; color: #fff; box-shadow: 0 6px 16px rgba(79, 124, 247, .28); }
+  button.primary:hover { filter: brightness(1.04); }
+  button.danger { color: var(--danger); border-color: #f0c9c9; }
+  button.danger:hover { border-color: var(--danger); background: #fff5f5; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+  .tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 0 18px; padding: 4px; background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-sm); }
+  .tabs button { padding: 8px 18px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--muted); font-weight: 600; }
+  .tabs button:hover { background: #f2f5fc; }
+  .tabs button.active { background: linear-gradient(135deg, var(--accent), #6f8cff); border-color: transparent; color: #fff; box-shadow: 0 6px 14px rgba(79, 124, 247, .28); }
+  .tab-page { display: none; animation: fade .22s ease; }
+  .tab-page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .status { color: var(--muted); font-size: 13px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 8px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 18px 0; text-align: center; }
+  .inline-check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .inline-check input { width: auto; }
+  .field-block { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field-block:last-child { margin-bottom: 0; }
+  .field-block .field-label { color: var(--text); font-weight: 600; white-space: normal; }
+  .field-block .hint { margin-top: 0; }
+  .cmd-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .cmd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cmd-table th, .cmd-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .cmd-table thead th { background: #f7f9ff; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .cmd-table tbody tr:last-child td { border-bottom: 0; }
+  .cmd-table tbody tr:hover { background: #fafbff; }
+  .cmd-table code { white-space: nowrap; }
+  .cmd-table td.desc { color: var(--muted); line-height: 1.7; }
+  label.switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); cursor: pointer; }
+  label.switch:last-of-type { border-bottom: 0; }
+  label.switch input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+  label.switch .track { position: relative; flex: 0 0 auto; width: 42px; height: 24px; background: #c8cfdd; border-radius: 999px; transition: background .18s ease; }
+  label.switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s ease; }
+  label.switch input:checked + .track { background: linear-gradient(135deg, var(--accent), #6f8cff); }
+  label.switch input:checked + .track::after { transform: translateX(18px); }
+  label.switch input:focus-visible + .track { outline: 2px solid rgba(91,141,239,.35); outline-offset: 2px; }
+  .item {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px;
+    background: linear-gradient(180deg, #ffffff, #f9fbff); transition: box-shadow .18s ease, border-color .18s ease;
+  }
+  .item:first-child { margin-top: 0; }
+  .item:hover { box-shadow: var(--shadow-sm); border-color: var(--line-strong); }
+  .item-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .item-head strong { font-size: 14px; }
+  .item-meta { color: var(--muted); font-size: 12px; line-height: 1.9; margin-top: 8px; word-break: break-all; }
+  .item-meta b { color: var(--text); font-weight: 600; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .actions button { padding: 6px 11px; font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; }
+  .badge.on { background: #e8f6ee; color: var(--ok); }
+  .badge.off { background: #f0f1f5; color: var(--muted); }
+  .warn { color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-top: 10px; line-height: 1.6; }
+  .image-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .image-card { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; transition: box-shadow .18s ease, transform .18s ease; }
+  .image-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .image-card:has(.image-select:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .image-thumb { position: relative; height: 155px; background: linear-gradient(135deg, #eef1f7, #e7ecf7); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; }
+  .image-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+  .image-thumb:hover img { transform: scale(1.05); }
+  .image-thumb span { color: var(--muted); font-size: 12px; padding: 10px; text-align: center; word-break: break-all; }
+  .image-check { position: absolute; top: 8px; left: 8px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, .94); box-shadow: var(--shadow-sm); cursor: pointer; }
+  .image-check input { width: 16px; height: 16px; cursor: pointer; }
+  .image-body { padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .image-body strong { color: var(--text); display: block; word-break: break-all; margin-bottom: 4px; }
+  .image-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .image-actions button { padding: 4px 9px; font-size: 12px; }
+  .modal {
+    position: fixed; inset: 0; background: rgba(18, 25, 42, .48); display: none;
+    align-items: center; justify-content: center; padding: 18px; z-index: 50; backdrop-filter: blur(3px);
+  }
+  .modal.open { display: flex; animation: fade .16s ease; }
+  .modal-card {
+    width: 100%; max-width: 480px; background: #fff; border-radius: var(--radius); padding: 20px;
+    box-shadow: 0 24px 60px rgba(20, 30, 60, .28);
+  }
+  .modal-card h2 { margin-bottom: 8px; }
+  .modal-meta { color: var(--muted); font-size: 12px; margin-bottom: 14px; word-break: break-all; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .lightbox-card { max-width: 92vw; max-height: 92vh; display: flex; flex-direction: column; gap: 10px; background: #fff; border-radius: var(--radius); padding: 14px; box-shadow: 0 24px 60px rgba(20, 30, 60, .35); }
+  .lightbox-card img { max-width: 88vw; max-height: 78vh; object-fit: contain; border-radius: 8px; background: #f2f5fb; }
+  .lightbox-meta { color: var(--muted); font-size: 12px; text-align: center; word-break: break-all; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f2f5fb; border-radius: 5px; padding: 1px 5px; }
+  @media (max-width: 900px) {
+    .image-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .topbar select { min-width: 0; width: 100%; }
+    .topbar .bot-picker { width: 100%; }
+    .image-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+  <h1>审核策略与素材管理</h1>
+  <p class="sub">管理入群自动审批策略、Markdown 图片素材和模块指令配置。策略与素材通过当前运行中的 QQ 机器人接口操作，用于 QQ 群聊场景。</p>
+
+  <div class="topbar">
+    <div class="bot-picker">
+      <label for="bot">机器人</label>
+      <select id="bot"></select>
+    </div>
+    <span id="status" class="status"></span>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-tab="strategy">审批策略</button>
+    <button type="button" class="tab" data-tab="image">图片素材</button>
+    <button type="button" class="tab" data-tab="config">指令配置</button>
+    <button type="button" class="tab" data-tab="commands">指令说明</button>
+  </div>
+
+  <div class="tab-page active" id="tab-strategy">
+    <div class="grid">
+      <section class="card wide">
+        <h2>创建审批策略</h2>
+        <div class="row">
+          <select id="create-group-type">
+            <option value="id">群号（group_ids）</option>
+            <option value="openid">群 OpenID（group_openids）</option>
+          </select>
+          <textarea id="create-groups" class="grow group-input" rows="2" placeholder="群号或群 OpenID，多个用逗号或换行分隔，最多 100 个"></textarea>
+        </div>
+        <div class="row">
+          <label class="inline-check"><input type="checkbox" id="create-enabled" checked> 创建后启用</label>
+        </div>
+        <div class="row">
+          <span class="field-label">过期时间</span>
+          <input type="datetime-local" id="create-expire" step="1" title="过期时间（可选，留空默认一年过期）">
+          <span class="field-label">备注</span>
+          <input type="text" id="create-remark" class="grow" placeholder="备注（可选，最多 255 字符）">
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="create-btn">创建策略</button>
+          <span class="hint">每个机器人最多 20 条策略；同一个策略只能使用群号或群 OpenID 其中一种。</span>
+        </div>
+      </section>
+
+      <section class="card wide">
+        <div class="row">
+          <h2 style="margin:0">策略列表</h2>
+          <span style="flex:1"></span>
+          <button type="button" id="reload-strategies">刷新</button>
+        </div>
+        <div id="strategy-list"><div class="empty">正在加载…</div></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tab-page" id="tab-image">
+    <div class="grid image-layout">
+      <section class="card">
+        <h2>批量上传文件</h2>
+        <div class="row">
+          <input type="file" id="image-file" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="upload-file-btn">上传图片</button>
+          <span class="hint">可多选，png / jpeg / gif / webp，单张 1B-10MB，逐张上传。</span>
+        </div>
+        <div class="hint" id="upload-file-selected"></div>
+        <hr style="border:0;border-top:1px dashed var(--line);margin:16px 0">
+        <h2>从 URL 上传</h2>
+        <div class="row">
+          <input type="text" id="image-url" class="grow" placeholder="https://example.com/image.png">
+        </div>
+        <div class="row">
+          <input type="text" id="image-name" class="grow" placeholder="文件名（可选，需与图片类型一致）">
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="upload-url-btn">上传 URL</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2 style="margin:0">素材列表</h2>
+          <span style="flex:1"></span>
+          <label class="inline-check"><input type="checkbox" id="image-select-all"> 全选</label>
+          <button type="button" class="danger" id="delete-selected-btn" disabled>删除选中</button>
+          <button type="button" id="reload-images">刷新</button>
+        </div>
+        <div class="hint">每个机器人最多保留 100 张素材，达到上限后上传会自动删除最早的素材。</div>
+        <div id="image-list" style="margin-top:12px"><div class="empty">正在加载…</div></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tab-page" id="tab-config">
+    <div class="grid">
+      <section class="card">
+        <h2>指令配置</h2>
+        <div class="field-block">
+          <label class="field-label" for="cfg-prefixes">指令前缀</label>
+          <input type="text" id="cfg-prefixes" placeholder="指令前缀，多个用逗号分隔">
+          <div class="hint">群聊普通消息必须以此处任一前缀开头，例如配置 <code>/</code> 后发送 <code>/入群审批策略</code>。支持配置多个前缀，多个值用逗号分隔。</div>
+        </div>
+        <label class="switch">
+          <span>群聊 @机器人 和私聊允许省略前缀</span>
+          <input type="checkbox" id="cfg-at"><span class="track"></span>
+        </label>
+        <div class="hint">开启后，群聊 @机器人 和私聊消息可以直接发送指令、无需前缀；群聊普通消息仍然必须带前缀。</div>
+        <div class="field-block" style="margin-top:14px">
+          <label class="field-label" for="cfg-denied">非机器人主人触发指令时的回复</label>
+          <input type="text" id="cfg-denied" placeholder="留空则不回复">
+          <div class="hint">只有对应机器人 owner_ids 中的主人可以使用指令。其他成员触发指令时回复这里的文案；留空则静默忽略，不发送任何提示。</div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="primary" id="save-config-btn">保存配置</button>
+          <span class="hint">配置保存在模块自己的 data/config.yaml，保存后立即生效。指令名称固定，仅前缀与权限提示可调整。</span>
+        </div>
+      </section>
+
+
+    </div>
+  </div>
+
+  <div class="tab-page" id="tab-commands">
+    <div class="grid">
+      <section class="card wide">
+        <h2>可用指令</h2>
+        <p class="hint" style="margin-top:0">下表示例使用默认前缀 <code>/</code>，实际发送时请替换为当前配置的前缀。群聊 @机器人 和私聊开启省略前缀后，可直接发送不带前缀的指令。所有指令仅机器人主人可用。</p>
+        <div class="cmd-table-wrap">
+          <table class="cmd-table">
+            <thead>
+              <tr><th>指令</th><th>说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>/入群审批策略</code></td>
+                <td class="desc">查询第一页入群自动审批策略（默认 20 条），以表格展示备注、策略 ID、状态、白名单数量、关联群、过期时间和操作列。操作列的「查看」读取本地白名单号码，「添加」「删除」会插入已补全 add/del 的白名单指令。</td>
+              </tr>
+              <tr>
+                <td><code>/入群审批策略 &lt;数量&gt;</code></td>
+                <td class="desc">指定单页查询数量，范围为 1 到 50，例如 <code>/入群审批策略 50</code>。</td>
+              </tr>
+              <tr>
+                <td><code>/入群审批策略 全部</code></td>
+                <td class="desc">遍历全部分页并汇总所有审批策略；也支持 <code>全量</code> 和 <code>all</code>。</td>
+              </tr>
+              <tr>
+                <td><code>/白名单 &lt;策略ID&gt; add &lt;QQ号...&gt;</code></td>
+                <td class="desc">向策略批量新增白名单号码。号码需为 5-12 位数字且不以 0 开头，可用空格、逗号或换行分隔，单次最多 10000 个；成功后同步写入本地记录。操作符 add 也可写作 添加、新增、增加或 +。</td>
+              </tr>
+              <tr>
+                <td><code>/白名单 &lt;策略ID&gt; del &lt;QQ号...&gt;</code></td>
+                <td class="desc">从策略批量移除白名单号码。先检查号码是否已存在于本地白名单记录，不存在会提示无效；存在则移除并同步更新本地记录。操作符 del 也可写作 删除、移除、移出或 -。</td>
+              </tr>
+              <tr>
+                <td><code>/查看白名单号码 &lt;策略ID&gt;</code></td>
+                <td class="desc">读取本地记录，以 Markdown 表格返回该策略记录的白名单号码。</td>
+              </tr>
+              <tr>
+                <td><code>/查看白名单号码</code></td>
+                <td class="desc">读取本地记录，以 Markdown 表格汇总所有策略的白名单号码。</td>
+              </tr>
+              <tr>
+                <td><code>/素材列表</code></td>
+                <td class="desc">以表格展示素材缩略图、引用入口、文件名、创建时间、过期时间和删除操作。</td>
+              </tr>
+              <tr>
+                <td><code>/素材列表 &lt;游标&gt;</code></td>
+                <td class="desc">使用上一页返回的 next_cursor 查询下一页素材。</td>
+              </tr>
+              <tr>
+                <td><code>/素材列表 全部</code></td>
+                <td class="desc">遍历分页并汇总全部素材，表格会按消息长度自动截断。</td>
+              </tr>
+              <tr>
+                <td><code>/素材引用 &lt;image_id&gt;</code></td>
+                <td class="desc">返回指定素材可直接复制的 qqbot-media:// 引用。</td>
+              </tr>
+              <tr>
+                <td><code>/素材上传 &lt;URL 或本地路径&gt;</code></td>
+                <td class="desc">上传指定图片并返回素材引用；本地路径以框架工作目录为基准。</td>
+              </tr>
+              <tr>
+                <td><code>/素材上传</code></td>
+                <td class="desc">发送指令时附带一张图片，直接上传该附件。</td>
+              </tr>
+              <tr>
+                <td><code>/素材删除 &lt;image_id&gt;</code></td>
+                <td class="desc">删除指定素材并释放额度，删除后不可恢复。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="hint">新增白名单号码需为 5-12 位数字且不以 0 开头；移除的号码需已存在于本地白名单记录。单次最多 10000 个。审批策略与素材操作会通过当前选中机器人的接口执行，需要机器人处于运行状态且发送器就绪。</div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal" id="edit-modal">
+    <div class="modal-card">
+      <h2>编辑策略</h2>
+      <div class="modal-meta" id="edit-strategy">策略：-</div>
+      <div class="row">
+        <span style="color:var(--muted);white-space:nowrap">备注</span>
+        <input type="text" id="edit-remark" placeholder="备注（可选，最多 255 字符）">
+      </div>
+      <div class="row">
+        <span style="color:var(--muted);white-space:nowrap">过期时间</span>
+        <input type="datetime-local" id="edit-expire" step="1" title="留空表示不修改过期时间">
+      </div>
+      <div class="row">
+        <span style="color:var(--muted);white-space:nowrap">关联群</span>
+        <select id="edit-op">
+          <option value="none">不修改</option>
+          <option value="add">添加群</option>
+          <option value="del">移除群</option>
+        </select>
+      </div>
+      <div class="row">
+        <select id="edit-group-type">
+          <option value="id">群号（group_ids）</option>
+          <option value="openid">群 OpenID（group_openids）</option>
+        </select>
+        <textarea id="edit-groups" class="grow group-input" rows="3" placeholder="群号或群 OpenID，多个用逗号或换行分隔"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="edit-cancel">取消</button>
+        <button type="button" class="primary" id="edit-submit">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="whitelist-modal">
+    <div class="modal-card">
+      <h2>白名单管理</h2>
+      <div class="modal-meta" id="wl-strategy">策略：-</div>
+      <div class="hint" id="wl-local">本地记录：加载中…</div>
+      <div class="row">
+        <select id="wl-op">
+          <option value="add">添加白名单</option>
+          <option value="del">移出白名单</option>
+        </select>
+      </div>
+      <div class="row">
+        <textarea id="wl-users" placeholder="QQ 号，多个用逗号或换行分隔，单次最多 10000 个"></textarea>
+      </div>
+      <div class="hint">新增号码需为 5-12 位数字且不以 0 开头；移除的号码需已存在于本地白名单记录。单次最多 10000 个，策略白名单号码上限 10W。</div>
+      <div class="modal-actions">
+        <button type="button" id="wl-cancel">取消</button>
+        <button type="button" class="primary" id="wl-submit">提交</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="image-preview-modal">
+    <div class="lightbox-card">
+      <img id="image-preview-img" alt="素材预览">
+      <div class="lightbox-meta" id="image-preview-meta"></div>
+      <div class="modal-actions">
+        <button type="button" id="image-preview-close">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = '/api/ext/qq-group-tools';
+  var MAX_MEDIA_IMAGES = 100;
+  var state = { bots: [], appid: '', config: {}, strategies: [], images: [], whitelistId: '', editId: '' };
+
+  function el(id) { return document.getElementById(id); }
+
+  function esc(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function text(value) { return String(value === undefined || value === null ? '' : value).trim(); }
+
+  function pad2(number) { return (number < 10 ? '0' : '') + number; }
+
+  function parseDate(value) {
+    if (value === undefined || value === null || value === '') return null;
+    var raw = text(value);
+    if (!raw) return null;
+    var date;
+    if (typeof value === 'number' || /^\d+$/.test(raw)) {
+      date = new Date(Number(raw) * 1000);
+    } else {
+      date = new Date(raw);
+    }
+    return isNaN(date.getTime()) ? null : date;
+  }
+
+  function formatTime(value, fallback) {
+    var date = parseDate(value);
+    if (!date) return fallback || '-';
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate())
+      + ' ' + pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds());
+  }
+
+  function toLocalInput(value) {
+    var date = parseDate(value);
+    if (!date) return '';
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate())
+      + 'T' + pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds());
+  }
+
+  function fromLocalInput(value) {
+    var raw = text(value);
+    if (!raw) return '';
+    var date = new Date(raw);
+    return isNaN(date.getTime()) ? raw : date.toISOString();
+  }
+
+  function legacyCopy(value) {
+    var area = document.createElement('textarea');
+    area.value = value;
+    area.style.position = 'fixed';
+    area.style.top = '-9999px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    var copied = false;
+    try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+    document.body.removeChild(area);
+    return copied;
+  }
+
+  function copyText(value) {
+    var raw = text(value);
+    if (!raw) return Promise.resolve(false);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(raw).then(function () {
+        return true;
+      }).catch(function () {
+        return legacyCopy(raw);
+      });
+    }
+    return Promise.resolve(legacyCopy(raw));
+  }
+
+  function splitList(value) {
+    return text(value).split(/[,，\n]/).map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+
+  function setStatus(message, kind) {
+    var node = el('status');
+    node.textContent = message || '';
+    node.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function friendlyError(err) {
+    var message = text(err && err.message ? err.message : err);
+    return message || '操作失败';
+  }
+
+  function readResponse(res) {
+    return res.text().then(function (body) {
+      var data = null;
+      var trimmed = text(body);
+      if (trimmed) {
+        try {
+          data = JSON.parse(trimmed);
+        } catch (err) {
+          throw new Error('响应不是 JSON（HTTP ' + res.status + '）：' + trimmed.slice(0, 160));
+        }
+      }
+      if (!res.ok || !data || data.ok !== true) {
+        throw new Error((data && data.error) || ('HTTP ' + res.status));
+      }
+      return data;
+    });
+  }
+
+  function request(path, options) {
+    return fetch(API + path, Object.assign({ credentials: 'same-origin' }, options || {})).then(readResponse);
+  }
+
+  function jsonRequest(path, payload) {
+    return request(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function botLabel(bot) {
+    var suffix = '';
+    if (bot.ready === false) suffix = bot.running ? '（发送器未就绪）' : '（未运行）';
+    return bot.name + ' · ' + bot.appid + suffix;
+  }
+
+  function renderBots() {
+    var select = el('bot');
+    var current = state.appid || select.value;
+    select.innerHTML = '';
+    if (!state.bots.length) {
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = '没有可用的 QQ 机器人';
+      select.appendChild(empty);
+      select.disabled = true;
+      state.appid = '';
+      return;
+    }
+    select.disabled = false;
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '请选择机器人';
+    select.appendChild(placeholder);
+    state.bots.forEach(function (bot) {
+      var option = document.createElement('option');
+      option.value = bot.appid;
+      option.textContent = botLabel(bot);
+      select.appendChild(option);
+    });
+    var valid = state.bots.filter(function (bot) { return bot.appid === current; })[0];
+    if (valid) {
+      select.value = current;
+    } else {
+      var ready = state.bots.filter(function (bot) { return bot.ready; })[0];
+      select.value = (ready || state.bots[0]).appid;
+    }
+    state.appid = select.value;
+  }
+
+  function fillConfig() {
+    var config = state.config || {};
+    el('cfg-prefixes').value = (config.prefixes || []).join(', ');
+    el('cfg-at').checked = config.at_without_prefix !== false;
+    el('cfg-denied').value = config.denied_reply || '';
+  }
+
+  function loadConfig() {
+    setStatus('正在加载配置…');
+    return request('/config').then(function (data) {
+      state.config = data.config || {};
+      state.bots = data.bots || [];
+      renderBots();
+      fillConfig();
+      if (!state.appid) {
+        setStatus('没有运行中的 QQ 机器人，启动机器人后可继续操作', 'err');
+      } else {
+        setStatus('配置已加载', 'ok');
+      }
+    }).catch(function (err) {
+      setStatus('加载配置失败：' + friendlyError(err), 'err');
+      throw err;
+    });
+  }
+
+  function strategyGroups(strategy) {
+    var ids = strategy.group_ids || [];
+    var openids = strategy.group_openids || [];
+    if (ids.length) return ids.join(', ');
+    if (openids.length) return openids.join(', ');
+    return '-';
+  }
+
+  function strategyEnabled(strategy) {
+    var value = strategy.is_enable;
+    if (value === true) return true;
+    return text(value).toLowerCase() === 'on';
+  }
+
+  function renderStrategies() {
+    var box = el('strategy-list');
+    if (!state.appid) {
+      box.innerHTML = '<div class="empty">请先选择并启动 QQ 机器人。</div>';
+      return;
+    }
+    if (!state.strategies.length) {
+      box.innerHTML = '<div class="empty">暂无审批策略，可在上方创建。</div>';
+      return;
+    }
+    box.innerHTML = state.strategies.map(function (strategy) {
+      var enabled = strategyEnabled(strategy);
+      var enabledText = enabled ? '已启用' : '已停用';
+      var badge = enabled ? 'on' : 'off';
+      var title = strategy.remark ? strategy.remark : ('策略 ' + text(strategy.strategy_id));
+      var id = esc(strategy.strategy_id);
+      return '<div class="item">'
+        + '<div class="item-head"><strong>' + esc(title) + '</strong>'
+        + '<span class="badge ' + badge + '">' + enabledText + '</span></div>'
+        + '<div class="item-meta">'
+        + '<b>策略 ID：</b><code>' + id + '</code><br>'
+        + '<b>关联群：</b>' + esc(strategyGroups(strategy)) + '<br>'
+        + '<b>白名单：</b>' + esc(strategy.whitelist_user_count === undefined ? '-' : strategy.whitelist_user_count) + ' 人'
+        + ' · <b>过期时间：</b>' + esc(formatTime(strategy.expire_at, '不过期'))
+        + ' · <b>更新时间：</b>' + esc(formatTime(strategy.updated_at))
+        + '</div>'
+        + '<div class="actions">'
+        + '<button type="button" data-action="toggle" data-id="' + id + '">' + (enabled ? '停用' : '启用') + '</button>'
+        + '<button type="button" data-action="edit" data-id="' + id + '">编辑</button>'
+        + '<button type="button" data-action="execute" data-id="' + id + '">立即执行</button>'
+        + '<button type="button" data-action="whitelist" data-id="' + id + '">白名单</button>'
+        + '<button type="button" class="danger" data-action="delete" data-id="' + id + '">删除</button>'
+        + '</div></div>';
+    }).join('');
+  }
+
+  function loadStrategies() {
+    if (!state.appid) {
+      renderStrategies();
+      return Promise.resolve();
+    }
+    return request('/strategies?appid=' + encodeURIComponent(state.appid) + '&all=1').then(function (data) {
+      state.strategies = data.strategies || [];
+      renderStrategies();
+      if (data.warning) setStatus('策略已加载，部分页失败：' + data.warning, 'err');
+    }).catch(function (err) {
+      el('strategy-list').innerHTML = '<div class="empty">加载失败：' + esc(friendlyError(err)) + '</div>';
+      setStatus('加载策略失败：' + friendlyError(err), 'err');
+    });
+  }
+
+  function reloadStrategies() {
+    setStatus('正在刷新策略…');
+    return loadStrategies().then(function () {
+      setStatus('策略已刷新', 'ok');
+    });
+  }
+
+  function createStrategy() {
+    if (!state.appid) { setStatus('请先选择机器人', 'err'); return; }
+    var groups = splitList(el('create-groups').value);
+    if (!groups.length) { setStatus('请填写关联群号或群 OpenID', 'err'); return; }
+    var payload = {
+      appid: state.appid,
+      group_type: el('create-group-type').value,
+      groups: groups,
+      is_enable: el('create-enabled').checked,
+      expire_at: fromLocalInput(el('create-expire').value),
+      remark: text(el('create-remark').value)
+    };
+    var button = el('create-btn');
+    button.disabled = true;
+    setStatus('正在创建策略…');
+    jsonRequest('/strategies/create', payload).then(function () {
+      el('create-groups').value = '';
+      el('create-expire').value = '';
+      el('create-remark').value = '';
+      return loadStrategies();
+    }).then(function () {
+      setStatus('策略已创建', 'ok');
+    }).catch(function (err) {
+      setStatus('创建失败：' + friendlyError(err), 'err');
+    }).then(function () {
+      button.disabled = false;
+    });
+  }
+
+  function updateStrategy(id, values) {
+    return jsonRequest('/strategies/update', Object.assign({
+      appid: state.appid,
+      strategy_id: id
+    }, values)).then(loadStrategies);
+  }
+
+  function handleStrategyAction(event) {
+    var button = event.target.closest('button[data-action]');
+    if (!button) return;
+    var action = button.getAttribute('data-action');
+    var id = button.getAttribute('data-id');
+    var strategy = state.strategies.filter(function (item) { return String(item.strategy_id) === id; })[0];
+    if (!strategy) return;
+    if (action === 'toggle') {
+      button.disabled = true;
+      setStatus(strategyEnabled(strategy) ? '正在停用策略…' : '正在启用策略…');
+      updateStrategy(id, { is_enable: !strategyEnabled(strategy) }).then(function () {
+        setStatus(strategyEnabled(strategy) ? '策略已停用' : '策略已启用', 'ok');
+      }).catch(function (err) {
+        setStatus('操作失败：' + friendlyError(err), 'err');
+      }).then(function () {
+        button.disabled = false;
+      });
+    } else if (action === 'execute') {
+      if (!window.confirm('立即执行策略 ' + id + '？执行会异步全量扫描，可能需要约 10 分钟。')) return;
+      button.disabled = true;
+      setStatus('正在触发执行…');
+      jsonRequest('/strategies/execute', { appid: state.appid, strategy_id: id }).then(function () {
+        setStatus('已触发执行，扫描完成后由机器人自动处理', 'ok');
+      }).catch(function (err) {
+        setStatus('执行失败：' + friendlyError(err), 'err');
+      }).then(function () {
+        button.disabled = false;
+      });
+    } else if (action === 'edit') {
+      state.editId = id;
+      el('edit-strategy').textContent = '策略：' + (strategy.remark || id) + '（' + id + '）';
+      el('edit-remark').value = strategy.remark || '';
+      el('edit-expire').value = toLocalInput(strategy.expire_at);
+      el('edit-op').value = 'none';
+      el('edit-groups').value = '';
+      el('edit-group-type').value = (strategy.group_openids && strategy.group_openids.length) ? 'openid' : 'id';
+      el('edit-modal').classList.add('open');
+      el('edit-remark').focus();
+    } else if (action === 'whitelist') {
+      state.whitelistId = id;
+      var wlCount = strategy.whitelist_user_count === undefined ? '-' : strategy.whitelist_user_count;
+      el('wl-strategy').textContent = '策略：' + (strategy.remark || id) + '（' + id + '） · 当前白名单 ' + wlCount + ' 个';
+      el('wl-users').value = '';
+      el('wl-op').value = 'add';
+      el('whitelist-modal').classList.add('open');
+      loadWhitelistLocal(id);
+      el('wl-users').focus();
+    } else if (action === 'delete') {
+      if (!window.confirm('确认删除策略 ' + id + '？删除后不可恢复。')) return;
+      button.disabled = true;
+      setStatus('正在删除策略…');
+      jsonRequest('/strategies/delete', { appid: state.appid, strategy_id: id }).then(function () {
+        return loadStrategies();
+      }).then(function () {
+        setStatus('策略已删除', 'ok');
+      }).catch(function (err) {
+        setStatus('删除失败：' + friendlyError(err), 'err');
+      }).then(function () {
+        button.disabled = false;
+      });
+    }
+  }
+
+  function submitEdit() {
+    var values = {
+      remark: text(el('edit-remark').value),
+      expire_at: fromLocalInput(el('edit-expire').value)
+    };
+    var op = el('edit-op').value;
+    if (op === 'add' || op === 'del') {
+      var groups = splitList(el('edit-groups').value);
+      if (!groups.length) { setStatus('请填写要添加或移除的群', 'err'); return; }
+      var action = { op: op };
+      if (el('edit-group-type').value === 'openid') {
+        action.group_openids = groups;
+      } else {
+        action.group_ids = groups;
+      }
+      values.group_action = action;
+    }
+    var button = el('edit-submit');
+    button.disabled = true;
+    setStatus('正在保存策略…');
+    updateStrategy(state.editId, values).then(function () {
+      el('edit-modal').classList.remove('open');
+      setStatus('策略已保存', 'ok');
+    }).catch(function (err) {
+      setStatus('保存失败：' + friendlyError(err), 'err');
+    }).then(function () {
+      button.disabled = false;
+    });
+  }
+
+  function renderWhitelistLocal(users) {
+    var box = el('wl-local');
+    if (!users || !users.length) {
+      box.textContent = '本地记录：暂无（接口不返回现有号码，这里只记录经本面板或指令增删的号码）';
+      return;
+    }
+    var shown = users.slice(0, 100).join('、');
+    if (users.length > 100) shown += ' …';
+    box.textContent = '本地记录（' + users.length + '）：' + shown;
+  }
+
+  function loadWhitelistLocal(id) {
+    renderWhitelistLocal([]);
+    request('/strategies/whitelist?strategy_id=' + encodeURIComponent(id)).then(function (data) {
+      if (state.whitelistId !== id) return;
+      renderWhitelistLocal(data.users || []);
+    }).catch(function () {
+      renderWhitelistLocal([]);
+    });
+  }
+
+  function submitWhitelist() {
+    var users = splitList(el('wl-users').value);
+    if (!users.length) { setStatus('请填写白名单 QQ 号', 'err'); return; }
+    var button = el('wl-submit');
+    button.disabled = true;
+    setStatus('正在更新白名单…');
+    jsonRequest('/strategies/whitelist', {
+      appid: state.appid,
+      strategy_id: state.whitelistId,
+      op: el('wl-op').value,
+      whitelist_users: users
+    }).then(function () {
+      el('whitelist-modal').classList.remove('open');
+      return loadStrategies();
+    }).then(function () {
+      setStatus('白名单已更新', 'ok');
+    }).catch(function (err) {
+      setStatus('白名单更新失败：' + friendlyError(err), 'err');
+    }).then(function () {
+      button.disabled = false;
+    });
+  }
+
+  function loadImages() {
+    if (!state.appid) {
+      el('image-list').innerHTML = '<div class="empty">请先选择并启动 QQ 机器人。</div>';
+      updateSelectionState();
+      return Promise.resolve();
+    }
+    return request('/images?appid=' + encodeURIComponent(state.appid) + '&all=1').then(function (data) {
+      state.images = data.images || [];
+      renderImages();
+      if (data.warning) setStatus('素材已加载，部分页失败：' + data.warning, 'err');
+    }).catch(function (err) {
+      el('image-list').innerHTML = '<div class="empty">加载失败：' + esc(friendlyError(err)) + '</div>';
+      updateSelectionState();
+      setStatus('加载素材失败：' + friendlyError(err), 'err');
+    });
+  }
+
+  function isHttpUrl(url) { return /^https?:\/\//i.test(text(url)); }
+
+  function imagePreviewUrl(image) {
+    var preview = text(image.preview_url);
+    if (isHttpUrl(preview)) return preview;
+    var url = text(image.url);
+    if (isHttpUrl(url)) return url;
+    return '';
+  }
+
+  function renderImages() {
+    var box = el('image-list');
+    if (!state.images.length) {
+      box.innerHTML = '<div class="empty">暂无素材，可在左侧上传。</div>';
+      updateSelectionState();
+      return;
+    }
+    box.innerHTML = '<div class="image-grid">' + state.images.map(function (image) {
+      var src = imagePreviewUrl(image);
+      var name = image.file_name || image.image_id || '未命名素材';
+      var meta = text(name) + ' · ' + text(image.image_id || '');
+      var check = '<label class="image-check" title="选择该素材"><input type="checkbox" class="image-select" data-select-id="' + esc(image.image_id || '') + '"></label>';
+      var thumb = src
+        ? '<div class="image-thumb" data-preview-src="' + esc(src) + '" data-preview-meta="' + esc(meta) + '" title="点击查看大图">'
+          + check
+          + '<img src="' + esc(src) + '" alt="' + esc(name) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+          + '</div>'
+        : '<div class="image-thumb">' + check + '<span>' + esc(text(image.url) || '无预览地址') + '</span></div>';
+      return '<div class="image-card">'
+        + thumb
+        + '<div class="image-body"><strong>' + esc(name) + '</strong>'
+        + '创建：' + esc(formatTime(image.created_at)) + '<br>'
+        + '过期：' + esc(formatTime(image.expires_at)) + '<br>'
+        + 'ID：<code>' + esc(image.image_id || '-') + '</code>'
+        + '<div class="image-actions">'
+        + '<button type="button" data-copy-id="' + esc(image.image_id || '') + '">复制 ID</button>'
+        + '<button type="button" data-copy-ref="' + esc(text(image.url)) + '">复制引用</button>'
+        + '<button type="button" class="danger" data-image-id="' + esc(image.image_id || '') + '">删除</button>'
+        + '</div>'
+        + '</div></div>';
+    }).join('') + '</div>';
+    updateSelectionState();
+  }
+
+  function updateSelectionState() {
+    var boxes = document.querySelectorAll('#image-list .image-select');
+    var checked = document.querySelectorAll('#image-list .image-select:checked');
+    var button = el('delete-selected-btn');
+    var selectAll = el('image-select-all');
+    if (button) {
+      button.textContent = checked.length ? '删除选中 (' + checked.length + ')' : '删除选中';
+      button.disabled = checked.length === 0;
+    }
+    if (selectAll) {
+      selectAll.checked = boxes.length > 0 && checked.length === boxes.length;
+      selectAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
+      selectAll.disabled = boxes.length === 0;
+    }
+  }
+
+  function deleteSelectedImages() {
+    var checked = Array.prototype.slice.call(document.querySelectorAll('#image-list .image-select:checked'));
+    var ids = checked.map(function (box) { return box.getAttribute('data-select-id'); }).filter(Boolean);
+    if (!ids.length) { setStatus('请先选择要删除的素材', 'err'); return; }
+    if (!window.confirm('确认删除选中的 ' + ids.length + ' 张素材？删除后不可恢复。')) return;
+    var button = el('delete-selected-btn');
+    button.disabled = true;
+    var total = ids.length;
+    var done = 0;
+    var failures = [];
+
+    function deleteAt(index) {
+      if (index >= total) {
+        return loadImages().then(function () {
+          if (failures.length) {
+            setStatus('批量删除完成：成功 ' + done + ' 张，失败 ' + failures.length + ' 张（'
+              + failures.join('；') + '）', 'err');
+          } else {
+            setStatus('已删除 ' + done + ' 张素材', 'ok');
+          }
+        });
+      }
+      var imageId = ids[index];
+      setStatus('正在删除 ' + (index + 1) + '/' + total + '：' + imageId);
+      return jsonRequest('/images/delete', { appid: state.appid, image_id: imageId }).then(function () {
+        done += 1;
+      }).catch(function (err) {
+        failures.push(imageId + '：' + friendlyError(err));
+      }).then(function () {
+        return deleteAt(index + 1);
+      });
+    }
+
+    return deleteAt(0).then(function () {
+      updateSelectionState();
+    }).catch(function (err) {
+      setStatus('批量删除失败：' + friendlyError(err), 'err');
+      updateSelectionState();
+    });
+  }
+
+  function openImagePreview(src, meta) {
+    if (!isHttpUrl(src)) return;
+    el('image-preview-img').src = src;
+    el('image-preview-meta').textContent = meta || '';
+    el('image-preview-modal').classList.add('open');
+  }
+
+  function closeImagePreview() {
+    el('image-preview-modal').classList.remove('open');
+    el('image-preview-img').removeAttribute('src');
+  }
+
+  function uploadSingleFile(file) {
+    var form = new FormData();
+    form.append('appid', state.appid);
+    form.append('file', file, file.name);
+    return request('/images/upload', { method: 'POST', body: form });
+  }
+
+  function uploadImageForm() {
+    var input = el('image-file');
+    var files = input.files ? Array.prototype.slice.call(input.files) : [];
+    if (!files.length) { setStatus('请选择图片文件', 'err'); return; }
+    if (!state.appid) { setStatus('请先选择机器人', 'err'); return; }
+    var existing = state.images.length;
+    var projected = existing + files.length;
+    if (projected > MAX_MEDIA_IMAGES) {
+      var overflow = projected - MAX_MEDIA_IMAGES;
+      var message = '当前已有 ' + existing + ' 张素材，本次选择 ' + files.length + ' 张，'
+        + '上传后共 ' + projected + ' 张，已超过每个机器人 ' + MAX_MEDIA_IMAGES + ' 张的上限。\n\n'
+        + '系统会自动删除最早的 ' + overflow + ' 张素材，删除后不可恢复。是否继续上传？';
+      if (!window.confirm(message)) {
+        setStatus('已取消批量上传', 'err');
+        return;
+      }
+    }
+    var button = el('upload-file-btn');
+    button.disabled = true;
+    var total = files.length;
+    var okCount = 0;
+    var failures = [];
+
+    function uploadAt(index) {
+      if (index >= total) {
+        input.value = '';
+        el('upload-file-selected').textContent = '';
+        return loadImages().then(function () {
+          if (failures.length) {
+            setStatus('批量上传完成：成功 ' + okCount + ' 张，失败 ' + failures.length + ' 张（'
+              + failures.join('；') + '）', 'err');
+          } else {
+            setStatus('已上传 ' + okCount + ' 张图片', 'ok');
+          }
+        });
+      }
+      var file = files[index];
+      setStatus('正在上传 ' + (index + 1) + '/' + total + '：' + file.name);
+      return uploadSingleFile(file).then(function () {
+        okCount += 1;
+      }).catch(function (err) {
+        failures.push(file.name + '：' + friendlyError(err));
+      }).then(function () {
+        return uploadAt(index + 1);
+      });
+    }
+
+    return uploadAt(0).then(function () {
+      button.disabled = false;
+    }).catch(function (err) {
+      button.disabled = false;
+      setStatus('批量上传失败：' + friendlyError(err), 'err');
+    });
+  }
+
+  function showSelectedFiles() {
+    var input = el('image-file');
+    var files = input.files ? Array.prototype.slice.call(input.files) : [];
+    var hint = el('upload-file-selected');
+    if (!hint) return;
+    if (!files.length) {
+      hint.textContent = '';
+      return;
+    }
+    var names = files.map(function (file) { return file.name; });
+    hint.textContent = '已选择 ' + files.length + ' 张：' + names.join('、');
+  }
+
+  function uploadImageUrl() {
+    var url = text(el('image-url').value);
+    if (!url) { setStatus('请填写图片 URL', 'err'); return; }
+    if (!state.appid) { setStatus('请先选择机器人', 'err'); return; }
+    var button = el('upload-url-btn');
+    button.disabled = true;
+    setStatus('正在上传图片…');
+    jsonRequest('/images/upload', {
+      appid: state.appid,
+      url: url,
+      file_name: text(el('image-name').value)
+    }).then(function () {
+      el('image-url').value = '';
+      el('image-name').value = '';
+      return loadImages();
+    }).then(function () {
+      setStatus('图片已上传', 'ok');
+    }).catch(function (err) {
+      setStatus('上传失败：' + friendlyError(err), 'err');
+    }).then(function () {
+      button.disabled = false;
+    });
+  }
+
+  function handleImageAction(event) {
+    if (event.target.closest('.image-check, input[type="checkbox"]')) return;
+    var preview = event.target.closest('[data-preview-src]');
+    if (preview) {
+      openImagePreview(preview.getAttribute('data-preview-src'), preview.getAttribute('data-preview-meta'));
+      return;
+    }
+    var copyButton = event.target.closest('button[data-copy-id]');
+    if (copyButton) {
+      var copyId = text(copyButton.getAttribute('data-copy-id'));
+      copyText(copyId).then(function (copied) {
+        setStatus(copied ? '已复制素材 ID：' + copyId : '复制失败，请手动选择 ID', copied ? 'ok' : 'err');
+      });
+      return;
+    }
+    var copyRefButton = event.target.closest('button[data-copy-ref]');
+    if (copyRefButton) {
+      var copyRef = text(copyRefButton.getAttribute('data-copy-ref'));
+      if (!copyRef) {
+        setStatus('该素材缺少引用', 'err');
+        return;
+      }
+      copyText(copyRef).then(function (copied) {
+        setStatus(copied ? '已复制素材引用' : '复制失败，请手动选择引用', copied ? 'ok' : 'err');
+      });
+      return;
+    }
+    var button = event.target.closest('button[data-image-id]');
+    if (!button) return;
+    var imageId = button.getAttribute('data-image-id');
+    if (!imageId) return;
+    if (!window.confirm('确认删除素材 ' + imageId + '？')) return;
+    button.disabled = true;
+    setStatus('正在删除素材…');
+    jsonRequest('/images/delete', { appid: state.appid, image_id: imageId }).then(function () {
+      return loadImages();
+    }).then(function () {
+      setStatus('素材已删除', 'ok');
+    }).catch(function (err) {
+      setStatus('删除失败：' + friendlyError(err), 'err');
+    }).then(function () {
+      button.disabled = false;
+    });
+  }
+
+  function saveConfig() {
+    var payload = {
+      prefixes: splitList(el('cfg-prefixes').value),
+      at_without_prefix: el('cfg-at').checked,
+      denied_reply: text(el('cfg-denied').value)
+    };
+    var button = el('save-config-btn');
+    button.disabled = true;
+    setStatus('正在保存配置…');
+    jsonRequest('/config', payload).then(function (data) {
+      state.config = data.config || {};
+      state.bots = data.bots || state.bots;
+      renderBots();
+      fillConfig();
+      setStatus('配置已保存，立即生效', 'ok');
+    }).catch(function (err) {
+      setStatus('保存失败：' + friendlyError(err), 'err');
+    }).then(function () {
+      button.disabled = false;
+    });
+  }
+
+  function loadAllData() {
+    if (!state.appid) {
+      renderStrategies();
+      el('image-list').innerHTML = '<div class="empty">请先选择并启动 QQ 机器人。</div>';
+      updateSelectionState();
+      return;
+    }
+    setStatus('正在加载数据…');
+    Promise.all([loadStrategies(), loadImages()]).then(function () {
+      setStatus('数据已加载', 'ok');
+    });
+  }
+
+  function switchTab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (button) {
+      button.classList.toggle('active', button.getAttribute('data-tab') === name);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-page'), function (page) {
+      page.classList.toggle('active', page.id === 'tab-' + name);
+    });
+  }
+
+  function bind() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (button) {
+      button.addEventListener('click', function () { switchTab(button.getAttribute('data-tab')); });
+    });
+    el('bot').addEventListener('change', function () {
+      state.appid = el('bot').value;
+      loadAllData();
+    });
+    el('create-btn').addEventListener('click', createStrategy);
+    el('reload-strategies').addEventListener('click', reloadStrategies);
+    el('strategy-list').addEventListener('click', handleStrategyAction);
+    el('reload-images').addEventListener('click', function () {
+      setStatus('正在刷新素材…');
+      loadImages().then(function () { setStatus('素材已刷新', 'ok'); });
+    });
+    el('upload-file-btn').addEventListener('click', uploadImageForm);
+    el('image-file').addEventListener('change', showSelectedFiles);
+    el('upload-url-btn').addEventListener('click', uploadImageUrl);
+    el('image-list').addEventListener('click', handleImageAction);
+    el('image-list').addEventListener('change', function (event) {
+      if (event.target.closest('.image-select')) updateSelectionState();
+    });
+    el('image-select-all').addEventListener('change', function () {
+      var checked = el('image-select-all').checked;
+      Array.prototype.forEach.call(document.querySelectorAll('#image-list .image-select'), function (box) {
+        box.checked = checked;
+      });
+      updateSelectionState();
+    });
+    el('delete-selected-btn').addEventListener('click', deleteSelectedImages);
+    el('save-config-btn').addEventListener('click', saveConfig);
+    el('edit-cancel').addEventListener('click', function () { el('edit-modal').classList.remove('open'); });
+    el('edit-submit').addEventListener('click', submitEdit);
+    el('edit-modal').addEventListener('click', function (event) {
+      if (event.target === el('edit-modal')) el('edit-modal').classList.remove('open');
+    });
+    el('wl-cancel').addEventListener('click', function () { el('whitelist-modal').classList.remove('open'); });
+    el('wl-submit').addEventListener('click', submitWhitelist);
+    el('whitelist-modal').addEventListener('click', function (event) {
+      if (event.target === el('whitelist-modal')) el('whitelist-modal').classList.remove('open');
+    });
+    el('image-preview-close').addEventListener('click', closeImagePreview);
+    el('image-preview-modal').addEventListener('click', function (event) {
+      if (event.target === el('image-preview-modal')) closeImagePreview();
+    });
+  }
+
+  bind();
+  loadConfig().then(loadAllData).catch(function () {});
+})();
+</script>
+</body>
+</html>
