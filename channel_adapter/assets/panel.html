@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>频道适配</title>
+<style>
+  :root {
+    --ink: #222136;
+    --muted: #676677;
+    --line: #e5e4ec;
+    --paper: #fff;
+    --nav: #ffffff;
+    --accent: #5544b9;
+    --ok: #21644e;
+    --danger: #9e3431;
+    font: 14px/1.55 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: #f7f7fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 192px minmax(0, 1fr); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 19px; }
+  h2 { font-size: clamp(25px, 3vw, 36px); line-height: 1.2; letter-spacing: -.045em; }
+  h3 { font-size: 16px; margin-bottom: 12px; }
+  nav, main, section, .row > *, .field { min-width: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button { border: 1px solid var(--line); background: white; cursor: pointer; border-radius: 9px; padding: 8px 14px; }
+  button:hover { border-color: #a9a0d6; }
+  button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #5796d4; outline-offset: 2px; }
+  input:not([type=checkbox]), select { min-width: 0; max-width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid #dcdbe6; background: #fcfcfe; }
+  input[type=checkbox] { accent-color: var(--accent); }
+  .hidden, [hidden] { display: none !important; }
+  .sidebar { background: var(--nav); padding: 28px 14px; border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 23px; border-bottom: 1px solid var(--line); }
+  .brand-mark { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(145deg,#9986ff,#5544c7 78%); box-shadow: 0 4px 10px #7766ce33; }
+  .brand-mark::before { content: ''; width: 18px; height: 15px; border-radius: 6px 6px 6px 1px; background: #fff; }
+  .brand-mark::after { content: ''; position: absolute; width: 9px; height: 2px; background: #7665dd; border-radius: 2px; transform: translateY(-1px); }
+  .tabs { display: grid; gap: 6px; margin-top: 24px; }
+  .tab { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; border: 1px solid transparent; background: transparent; color: #59586a; }
+  .tab.active { color: #4938a4; background: #eeebff; font-weight: 650; }
+  .glyph { position: relative; display: inline-block; flex: none; width: 16px; height: 16px; }
+  .i-grid::before { content: ''; position: absolute; width: 6px; height: 6px; left: 1px; top: 1px; background: currentColor; border-radius: 2px; box-shadow: 8px 0,0 8px,8px 8px; }
+  .i-search::before { content: ''; position: absolute; inset: 0 3px 3px 0; border: 1.8px solid; border-radius: 50%; }
+  .i-search::after { content: ''; position: absolute; width: 7px; height: 2px; bottom: 1px; right: -1px; background: currentColor; transform: rotate(45deg); }
+  .i-sliders { background: linear-gradient(currentColor,currentColor) center 4px / 100% 2px no-repeat, linear-gradient(currentColor,currentColor) center 11px / 100% 2px no-repeat; }
+  .i-sliders::after { content: ''; position: absolute; top: 2px; left: 3px; width: 5px; height: 6px; border-radius: 2px; background: currentColor; box-shadow: 6px 7px; }
+  main { width: 100%; max-width: 1440px; padding: clamp(18px, 2.6vw, 38px); margin-inline: auto; }
+  .view-head, .row, .toolbar, .guild-head, .guild-title, .guild-meta, .list-pager, .pager-actions {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .view-head { position: relative; isolation: isolate; overflow: hidden; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 168px; gap: 16px; margin-bottom: 16px; padding: 24px clamp(20px,3vw,40px); color: white; border-radius: 22px; background: radial-gradient(ellipse at 91% 105%,#7460bf 0,transparent 56%),linear-gradient(115deg,#292343,#38325e 61%,#5d518c); }
+  .view-head h2 { font-weight: 720; }
+  .view-head::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 43%; opacity: .42; background-image: radial-gradient(#e0d9ff 1px,transparent 1.3px); background-size: 17px 17px; mask-image: linear-gradient(90deg,transparent,#000); }
+  .hero-art { position: absolute; pointer-events: none; z-index: -1; top: 49%; right: 12%; width: 110px; height: 84px; transform: translateY(-50%) rotate(-10deg); }
+  .hero-art::before, .hero-art::after { content: ''; position: absolute; border: 1px solid #d2c6ff80; width: 235%; height: 110%; left: -60%; top: -6%; border-radius: 50%; transform: rotate(-22deg); }
+  .hero-art::after { transform: rotate(32deg); opacity: .6; }
+  .bubble { position: absolute; inset: 0; width: 96px; height: 70px; border-radius: 24px 24px 24px 6px; background: linear-gradient(150deg,#f6eeff,#b4a0f4 65%,#9482e0); box-shadow: inset 1px 2px 2px #fff9,4px 7px 0 #8070bd,8px 18px 24px #2921426b; }
+  .bubble::before { content: ''; position: absolute; width: 7px; height: 7px; left: 27px; top: 31px; border-radius: 50%; background: #665490; box-shadow: 15px 0 #665490,30px 0 #665490; }
+  .bubble.back { transform: translate(48px,29px) rotate(22deg) scale(.8); background: linear-gradient(155deg,#dbffed,#9bdac8); box-shadow: 3px 5px #69a99c; }
+  .bot-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 65%; font-size: 12px; color: #e2dcee; }
+  .bot-field select { max-width: min(270px,100%); border-color: #82799f; background: #423b60; color: white; font-size: 13px; padding-block: 5px; color-scheme: dark; }
+  .card, .stats div { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 18px #23213b05; }
+  .card { padding: clamp(16px, 2vw, 26px); }
+  .directory-stats { display: flex; align-items: center; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 18px; }
+  .stats { flex: 0 1 14rem; margin: 0; }
+  .stats div { position: relative; padding: 15px clamp(12px,1.7vw,24px); overflow: hidden; }
+  .stats dt::after { content: ''; position: absolute; top: 18px; right: 18px; width: 12px; height: 12px; border-radius: 4px; background: #9c85e8; box-shadow: 0 0 0 6px #f0eafd; }
+  .stats dt, .field, .hint, .inline-check, .empty { color: var(--muted); font-size: 13px; }
+  .stats dd { margin: 5px 0 0; font: 650 clamp(26px,3vw,38px)/1.05 system-ui,sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+  .filters { display: grid; gap: 9px; grid-template-columns: minmax(140px,2.4fr) repeat(2,minmax(95px,1fr)); }
+  .field { display: grid; gap: 5px; }
+  .field input, .field select { width: 100%; font-size: 14px; color: var(--ink); }
+  .toolbar { justify-content: space-between; margin-top: 14px; }
+  .toolbar .row { gap: 8px; }
+  .status { color: var(--muted); font-size: 13px; }
+  .status.ok { color: var(--ok); } .status.err, .warn { color: var(--danger); }
+  .warn { background: #fff3ef; border-radius: 6px; padding: 10px 12px; margin-top: 10px; }
+  .empty { text-align: center; padding: 22px 8px; }
+  summary { cursor: pointer; }
+  .guild-card { border-bottom: 1px solid var(--line); }
+  .guild-head { justify-content: space-between; padding: 13px 4px; }
+  .guild-name { border: 0; background: transparent; padding: 0; font-weight: 650; color: var(--ink); text-align: left; }
+  .guild-initial { display: grid; place-items: center; flex: none; width: 38px; height: 38px; background: #ede9fa; color: #624da1; border-radius: 12px; font-size: 16px; font-weight: 650; }
+  .guild-card:nth-of-type(3n+2) .guild-initial { color: #337669; background: #e2f2eb; }
+  .guild-card:nth-of-type(3n) .guild-initial { color: #8c6136; background: #f9edde; }
+  .guild-identity { display: grid; gap: 2px; min-width: 0; }
+  .guild-id { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  #query-result { overflow-x: auto; }
+  .guild-meta, .guild-title code, .list-pager { color: var(--muted); font-size: 12px; }
+  .guild-title, .warn, .chip { overflow-wrap: anywhere; }
+  .guild-meta { gap: 6px; } .copy-btn { padding: 2px 7px; margin-left: 4px; font-size: 12px; }
+  .copy-btn.copied { color: var(--ok); }
+  .raw-response pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22rem; overflow-y: auto; }
+  .query-dataset { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .75rem; }
+  .query-dataset > summary { font-weight: 650; padding-bottom: .5rem; }
+  .query-pager { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
+  :is(.query-pager, .pager-actions) button:enabled { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; }
+  :is(.query-pager, .pager-actions) button:enabled:hover { background: #45349d; }
+  :is(.query-pager, .pager-actions) button:disabled { background: #f1f1f4; border: 1px dashed #bbbcc5; color: #656570; opacity: 1; }
+  .guild-initial { position: relative; overflow: hidden; }
+  .guild-initial img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .query-fields { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: .25rem 1rem; }
+  .query-fields dd { margin: 0; overflow-wrap: anywhere; }
+  .query-fields dt { color: var(--muted); overflow-wrap: anywhere; }
+  .query-items { padding-left: 1.75rem; }
+  .query-items > li + li { margin-top: .5rem; }
+  .query-items > .permission-denied { background: #fff0ee; color: var(--danger); border-radius: 6px; padding: .25rem .5rem; }
+  .query-item > summary { overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .query-fields { display: block; } .query-fields dd { margin: .2rem 0 .5rem .75rem; } }
+  .guild-id .copy-btn { font-size: 11px; border: 0; color: var(--muted); background: #f4f3f8; }
+  [data-query] { padding: 5px 11px; color: var(--accent); background: #f5f3fe; border-color: #ebe7fb; }
+  .badge, .tag { border-radius: 4px; padding: 2px 7px; font-size: 12px; background: #eef1f5; }
+  .badge.both, .badge.normal { background: #e5f3ec; color: var(--ok); } .badge.api { background: #e8effa; color: var(--accent); }
+  .row input[type=text] { flex: 1 1 160px; }
+  table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; margin: 12px 0; }
+  th { color: var(--muted); background: #f6f7f8; white-space: nowrap; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--line); }
+  .mono, code { font-family: ui-monospace, monospace; }
+  .list-pager { justify-content: space-between; margin-top: 14px; }
+  .settings-grid { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  .switch { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 10px 0; cursor: pointer; border-top: 1px solid var(--line); }
+  .switch input { appearance: none; position: relative; cursor: pointer; width: 36px; height: 21px; border: 1px solid #b4b1c1; border-radius: 15px; background: #cccbd5; flex: none; }
+  .switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #26243f38; }
+  .switch input:checked { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked::before { transform: translateX(15px); }
+  .settings-grid .field, .owner-list, .hint { margin-top: 10px; }
+  .owner-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; gap: 6px; }
+  .owner-row button { font-size: 12px; } .chip { font-family: ui-monospace, monospace; }
+  .save-bar { position: sticky; bottom: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  @media(max-width:900px) {
+    body { display: block; }
+    .sidebar { padding: 10px clamp(12px,3vw,24px); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { padding: 0; border: 0; } .tabs { display: flex; margin: 0; }
+    .tab { padding: 8px 10px; }
+  }
+  @media(max-width:620px) {
+    main { padding: 14px 10px; } .card { padding: 14px; }
+    .hero-art { right: 7%; transform: translateY(-56%) rotate(-10deg) scale(.63); transform-origin: right; }
+    .view-head { min-height: 142px; border-radius: 16px; padding: 18px; }
+    .stats { gap: 6px; } .stats div { padding: 12px 9px; border-radius: 12px; }
+    .stats dt::after { display: none; }
+    .tab { gap: 6px; } .brand-mark { width: 30px; height: 30px; }
+    .settings-grid { grid-template-columns: minmax(0,1fr); }
+    .filters { grid-template-columns: repeat(2,minmax(0,1fr)); } .filters .field:first-child { grid-column: 1/-1; }
+    .view-head { align-items: flex-start; } .bot-field { max-width: 62%; }
+    .guild-head { display: grid; } table { min-width: 420px; }
+    .tabs { gap: 2px; } .tab { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>频道适配</h1></div>
+    <nav class="tabs" aria-label="模块导航">
+      <button class="tab active" data-tab="channel" aria-controls="tab-channel" aria-pressed="true"><i class="glyph i-grid" aria-hidden="true"></i>频道目录</button>
+      <button class="tab" data-tab="query" aria-controls="tab-query" aria-pressed="false"><i class="glyph i-search" aria-hidden="true"></i>按 ID 查询</button>
+      <button class="tab" data-tab="subquery" aria-controls="tab-subquery" aria-pressed="false"><i class="glyph i-search" aria-hidden="true"></i>子频道查询</button>
+      <button class="tab" data-tab="config" aria-controls="tab-config" aria-pressed="false"><i class="glyph i-sliders" aria-hidden="true"></i>模块配置</button>
+    </nav>
+  </aside>
+  <main>
+    <header class="view-head">
+      <div class="hero-art" aria-hidden="true"><i class="bubble back"></i><i class="bubble"></i></div>
+      <h2 id="view-title">频道目录</h2>
+      <label class="bot-field" id="bot-field">当前机器人<select id="channel-appid" disabled><option value="">正在加载…</option></select></label>
+    </header>
+    <section class="tab-page" id="tab-channel" aria-label="频道目录">
+      <div class="directory-stats"><dl class="stats">
+        <div><dt id="count-label">频道数</dt><dd id="count-guild">—</dd></div>
+      </dl>
+      <p class="hint">频道快照用于显示频道名称。如需关闭，请进入 <button type="button" id="open-snapshot-config">模块配置</button>。</p>
+      </div>
+      <div class="card">
+        <div class="filters">
+          <label class="field">频道名称<input id="list-search" type="search" placeholder="搜索频道名称" autocomplete="off"></label>
+          <label class="field">子频道类型<select id="list-type">
+            <option value="all">全部类型</option><option value="text">文字</option><option value="2">语音</option>
+            <option value="4">分组</option><option value="10005">直播</option><option value="10006">应用</option><option value="10007">论坛</option>
+          </select></label>
+          <label class="field">数据来源<select id="list-source">
+            <option value="all">全部来源</option><option value="api">当前接口返回的频道</option>
+            <optgroup label="按来源细分">
+              <option value="api-only">仅 QQ 接口</option><option value="local">仅本地快照</option>
+              <option value="both">QQ 接口和快照均有</option>
+            </optgroup>
+            <option value="orphan">未归档子频道</option>
+          </select></label>
+        </div>
+        <div class="toolbar">
+          <div class="row"><label class="inline-check"><input type="checkbox" id="list-live" checked> 同时查询接口</label>
+            <select id="list-page-size" aria-label="每页频道数"><option value="10">每页 10 个</option><option value="20">每页 20 个</option><option value="50">每页 50 个</option><option value="100">每页 100 个</option></select>
+          </div>
+          <button id="list-refresh" class="primary">刷新目录</button>
+        </div>
+        <div class="hint status" id="list-status" role="status"></div>
+        <div id="list-result"></div>
+      </div>
+    </section>
+    <section class="tab-page hidden" id="tab-query" aria-label="按 ID 查询">
+      <div class="card">
+        <form id="query-form">
+          <div class="row">
+            <label class="field">频道 ID<input id="query-id" type="text" autocomplete="off" required></label>
+            <label class="field">成员 ID（选填）<input id="query-member-id" type="text" autocomplete="off" placeholder="填写后查询该成员"></label>
+            <button id="query-btn" class="primary">查询资料</button>
+          </div>
+        </form>
+        <div id="query-status" class="status" role="status"></div>
+        <div id="query-result" class="hidden"></div>
+      </div>
+    </section>
+    <section class="tab-page hidden" id="tab-subquery" aria-label="子频道查询">
+      <div class="card">
+        <button type="button" id="subquery-load">获取全部子频道列表</button>
+        <div id="subquery-directory" class="status" role="status"></div>
+        <form id="subquery-form">
+          <label for="subquery-id">子频道 ID</label>
+          <div class="row"><input id="subquery-id" type="text" autocomplete="off" required readonly aria-describedby="subquery-hint"><button id="subquery-btn" class="primary" disabled>查询子频道</button></div>
+          <div id="subquery-hint" class="hint" role="status"></div>
+        </form>
+        <div id="subquery-status" class="status" role="status"></div>
+        <div id="subquery-result" class="hidden"></div>
+      </div>
+    </section>
+    <section class="tab-page hidden" id="tab-config" aria-label="模块配置">
+      <div class="settings-grid">
+          <section class="card"><h3>频道指令</h3>
+            <label class="switch">启用频道指令<input type="checkbox" id="cmd-enabled"></label>
+            <label class="switch">@机器人时允许省略前缀<input type="checkbox" id="cmd-at"></label>
+            <label class="switch">只匹配频道专属处理器<input type="checkbox" id="cmd-only"></label>
+            <label class="field">指令前缀（多个用英文逗号分隔）<input type="text" id="cmd-prefixes" placeholder="/"></label>
+            <label class="field">无权限回复（留空则静默）<input type="text" id="cmd-denied"></label>
+          </section>
+        <section class="card"><h3>机器人主人</h3>
+          <div class="row"><select id="owner-group" aria-label="主人分组"></select><button id="owner-add-group">新增分组</button></div>
+          <p class="hint" id="owner-tip"></p>
+          <div class="owner-list" id="owner-list"></div>
+          <label class="field" for="owner-input">成员 OpenID</label>
+          <div class="row"><input type="text" id="owner-input" autocomplete="off"><button id="owner-add">添加成员</button></div>
+          <p class="hint">分组内成员可执行主人指令。空分组会在保存时移除。</p>
+        </section>
+        <section class="card"><h3>事件日志</h3>
+          <label class="switch">显示成员名称<input type="checkbox" id="log-name"></label>
+          <label class="switch">显示频道名称<input type="checkbox" id="log-channel-name"></label>
+          <p class="hint">关闭后，模块在对应的事件日志字段中显示 ID。</p>
+        </section>
+        <section class="card"><h3>频道快照</h3>
+          <label class="switch">启用频道快照<input id="snapshots-enabled" type="checkbox" disabled></label>
+          <p class="hint">更改后立即对所有机器人生效。</p>
+          <div id="snapshot-status" class="status" role="status"></div>
+        </section>
+      </div>
+      <div class="toolbar save-bar">
+        <span class="status" id="status" role="status">正在加载…</span>
+        <div class="row"><button id="reload">重新加载</button><button id="save" class="primary" disabled>保存配置</button></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function () {
+  var state = { config: null, bots: [], owners: {}, group: '*', guilds: [], orphans: [], totals: {}, live: null, listLoaded: false, listPage: 1, listPageSize: 10, listTotalPages: 1 };
+  var API = '/api/ext/channel-adapter/config';
+  var GUILD_API = '/api/ext/channel-adapter/guild';
+  var SUBCHANNEL_API = '/api/ext/channel-adapter/subchannel';
+  var LIST_API = '/api/ext/channel-adapter/channels';
+  var listRequest = 0;
+  var queryRequest = {query: 0, subquery: 0};
+  var activeView = 'channel';
+
+  function el(id) { return document.getElementById(id); }
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function friendlyError(err) {
+    var msg = err && err.message ? err.message : String(err);
+    if (msg.indexOf('路由不存在') !== -1) {
+      msg += '；请重新启用频道适配模块或重启面板，让新路由生效';
+    }
+    return msg;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        var ok = document.execCommand('copy');
+        document.body.removeChild(area);
+        if (ok) resolve();
+        else reject(new Error('复制失败'));
+      } catch (err) {
+        document.body.removeChild(area);
+        reject(err);
+      }
+    });
+  }
+
+  function flashCopied(button) {
+    if (!button.getAttribute('data-label')) button.setAttribute('data-label', button.textContent);
+    button.textContent = '已复制';
+    button.classList.add('copied');
+    window.clearTimeout(button._copyTimer);
+    button._copyTimer = window.setTimeout(function () {
+      button.textContent = button.getAttribute('data-label') || '复制';
+      button.classList.remove('copied');
+    }, 1500);
+  }
+
+  function sourceBadge(source) {
+    if (source === 'both') return '<span class="badge both" title="接口返回与本地快照重复，已合并为一条">接口+本地</span>';
+    if (source === 'api') return '<span class="badge api" title="仅由接口返回">接口</span>';
+    return '<span class="badge local" title="仅来自本地快照">本地</span>';
+  }
+
+  function setStatus(text, kind) {
+    var node = el('status');
+    node.textContent = text;
+    node.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function setQueryStatus(text, kind, view) {
+    var node = el((view || 'query') + '-status');
+    node.textContent = text;
+    node.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function setListStatus(text, kind) {
+    var node = el('list-status');
+    node.textContent = text;
+    node.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function splitPrefixes(text) {
+    return String(text || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  function ownerGroups() {
+    var groups = ['*'];
+    state.bots.forEach(function (bot) {
+      var key = String(bot.appid || '').trim();
+      if (key && groups.indexOf(key) === -1) groups.push(key);
+    });
+    Object.keys(state.owners).forEach(function (key) {
+      key = String(key || '').trim();
+      if (key && groups.indexOf(key) === -1) groups.push(key);
+    });
+    return groups;
+  }
+
+  function sanitizeOwners(raw) {
+    var result = { '*': [] };
+    if (!raw || typeof raw !== 'object') return result;
+    Object.keys(raw).forEach(function (key) {
+      var cleanKey = String(key || '').trim();
+      if (!cleanKey) return;
+      var list = raw[key];
+      if (!Array.isArray(list)) return;
+      var ids = list.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+      if (cleanKey === '*' || ids.length) result[cleanKey] = ids;
+    });
+    if (!result['*']) result['*'] = [];
+    return result;
+  }
+
+  function renderGroups() {
+    var select = el('owner-group');
+    select.innerHTML = '';
+    ownerGroups().forEach(function (key) {
+      var option = document.createElement('option');
+      option.value = key;
+      var known = state.bots.filter(function (b) { return b.appid === key; })[0];
+      if (key === '*') {
+        option.textContent = '所有机器人（*）';
+      } else if (known) {
+        var suffix = known.running === false ? '（未运行）' : '';
+        option.textContent = known.name + ' · ' + key + suffix;
+      } else {
+        option.textContent = key;
+      }
+      select.appendChild(option);
+    });
+    if (ownerGroups().indexOf(state.group) === -1) state.group = '*';
+    select.value = state.group;
+  }
+
+  function renderChannelBots() {
+    var select = el('channel-appid');
+    var current = select.value;
+    select.innerHTML = '';
+    if (!state.bots.length) {
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = '没有可用的 QQ 频道机器人';
+      select.appendChild(empty);
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '请选择 QQ 频道机器人';
+    placeholder.disabled = true;
+    select.appendChild(placeholder);
+    state.bots.forEach(function (bot) {
+      var option = document.createElement('option');
+      option.value = bot.appid;
+      option.textContent = bot.name + ' · ' + bot.appid + (bot.running === false ? '（未运行）' : '');
+      select.appendChild(option);
+    });
+    if (state.bots.length === 1) {
+      select.value = state.bots[0].appid;
+    } else if (current && Array.prototype.some.call(select.options, function (item) { return item.value === current; })) {
+      select.value = current;
+    } else {
+      select.value = '';
+    }
+  }
+
+  function renderOwners() {
+    var list = el('owner-list');
+    list.innerHTML = '';
+    var ids = state.owners[state.group] || [];
+    if (!ids.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '该分组还没有机器人主人';
+      list.appendChild(empty);
+    }
+    ids.forEach(function (uid) {
+      var row = document.createElement('div');
+      row.className = 'owner-row';
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = uid;
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '移除';
+      del.addEventListener('click', function () {
+        state.owners[state.group] = ids.filter(function (x) { return x !== uid; });
+        renderOwners();
+      });
+      row.appendChild(chip);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+    el('owner-tip').textContent = state.group === '*'
+      ? '当前分组对所有机器人生效。'
+      : '当前分组只对 appid ' + state.group + ' 生效，同时也会继承 * 分组。';
+  }
+
+  function fillForm() {
+    var cmd = (state.config && state.config.channel_commands) || {};
+    el('cmd-enabled').checked = cmd.enabled !== false;
+    el('cmd-at').checked = cmd.at_without_prefix !== false;
+    el('cmd-only').checked = !!cmd.only_channel_handlers;
+    el('cmd-prefixes').value = (cmd.prefixes || []).join(', ');
+    el('cmd-denied').value = cmd.denied_reply || '';
+    el('log-name').checked = !state.config || state.config.log_show_name !== false;
+    el('log-channel-name').checked = !state.config || state.config.log_show_channel_name !== false;
+    renderGroups();
+    renderOwners();
+  }
+
+  function collect() {
+    var owners = { '*': [] };
+    Object.keys(state.owners).forEach(function (key) {
+      var cleanKey = String(key || '').trim();
+      if (!cleanKey) return;
+      var ids = (state.owners[key] || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+      if (cleanKey === '*' || ids.length) owners[cleanKey] = ids;
+    });
+    return {
+      channel_commands: {
+        enabled: el('cmd-enabled').checked,
+        at_without_prefix: el('cmd-at').checked,
+        only_channel_handlers: el('cmd-only').checked,
+        prefixes: splitPrefixes(el('cmd-prefixes').value),
+        denied_reply: el('cmd-denied').value.trim()
+      },
+      owner_ids: owners,
+      log_show_name: el('log-name').checked,
+      log_show_channel_name: el('log-channel-name').checked
+    };
+  }
+
+  function readResponse(res) {
+    return res.text().then(function (text) {
+      var data = null;
+      var trimmed = (text || '').trim();
+      if (trimmed) {
+        try {
+          data = JSON.parse(trimmed);
+        } catch (err) {
+          var preview = trimmed.slice(0, 200).replace(/\s+/g, ' ');
+          throw new Error('响应不是 JSON（HTTP ' + res.status + '）：' + preview);
+        }
+      }
+      if (!res.ok) {
+        throw new Error((data && data.error) || ('HTTP ' + res.status));
+      }
+      if (!data) throw new Error('响应为空（HTTP ' + res.status + '）');
+      return data;
+    });
+  }
+
+  function load() {
+    setStatus('正在加载…');
+    el('save').disabled = true;
+    fetch(API, { credentials: 'same-origin' })
+      .then(readResponse)
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error((data && data.error) || '加载失败');
+        state.config = data.config || {};
+        state.bots = data.bots || [];
+        el('snapshots-enabled').checked = state.config.snapshots_enabled !== false;
+        el('snapshots-enabled').disabled = false;
+        state.owners = sanitizeOwners(state.config.owner_ids);
+        if (ownerGroups().indexOf(state.group) === -1) state.group = '*';
+        fillForm();
+        var previousBot = el('channel-appid').value;
+        renderChannelBots();
+        if (previousBot !== el('channel-appid').value) resetBotResults();
+        if (activeView === 'channel') showDirectory();
+        el('save').disabled = false;
+        setStatus('已加载', 'ok');
+      })
+      .catch(function (err) {
+        setStatus('加载失败：' + friendlyError(err), 'err');
+        if (!state.config) {
+          setListStatus('机器人列表加载失败：' + friendlyError(err), 'err');
+          setQueryStatus('机器人列表加载失败，可在模块配置中重新加载。', 'err');
+        }
+      });
+  }
+
+  function save() {
+    setStatus('正在保存…');
+    el('save').disabled = true;
+    fetch(API, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(collect())
+    })
+      .then(readResponse)
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error((data && data.error) || '保存失败');
+        state.config = data.config || {};
+        state.owners = sanitizeOwners(state.config.owner_ids);
+        if (ownerGroups().indexOf(state.group) === -1) state.group = '*';
+        fillForm();
+        setStatus('已保存，立即生效', 'ok');
+      })
+      .catch(function (err) {
+        setStatus('保存失败：' + friendlyError(err), 'err');
+        el('save').disabled = false;
+      })
+      .then(function () {
+        el('save').disabled = false;
+      });
+  }
+
+  var queryLabels = {
+    id: '编号', guild_id: '频道 ID', channel_id: '子频道 ID', name: '名称', icon: '头像', owner: '是否为频道主',
+    owner_id: '频道主 ID', description: '简介', member_count: '成员数', max_members: '成员上限',
+    joined_at: '加入时间', type: '类型', sub_type: '子类型', parent_id: '父分组 ID', position: '排序',
+    private_type: '可见范围', private_user_ids: '可见成员', speak_permission: '发言权限',
+    role_num_limit: '身份组最大限制', channel_push_max_num: '子频道主动推送最大上限',
+    roles: '身份组', user: '用户', nick: '昵称', username: '用户名', bot: '是否为机器人', avatar: '头像',
+    union_openid: '开放标识', union_user_account: '关联账号', permissions: '权限值', color: '颜色',
+    hoist: '单独展示', number: '数量', member_limit: '成员上限', apis: '接口', path: '路径', method: '请求方法',
+    desc: '说明', auth_status: '授权状态', channel_ids: '子频道 ID 列表', message_ids: '消息 ID 列表',
+    threads: '帖子', thread_info: '帖子信息', thread_id: '帖子 ID', title: '标题', content: '正文',
+    online_nums: '在线人数', default_channel_id: '默认子频道'
+  };
+
+  function foldQueryItem(value, fallback, context) {
+    if (!value || typeof value !== 'object' || !Object.keys(value).length) return queryFields(value, context);
+    var user = value.user || {};
+    var thread = value.thread_info || {};
+    var name = value.name || value.nick || value.username || user.username || value.title || thread.title || value.desc || value.filename;
+    var id = value.id || user.id || value.channel_id || thread.thread_id || value.path;
+    var details = document.createElement('details');
+    details.className = 'query-item';
+    var summary = document.createElement('summary');
+    summary.textContent = name && id ? name + '（' + id + '）' : name || id || fallback;
+    details.appendChild(summary);
+    details.addEventListener('toggle', function () {
+      if (details.open && details.childElementCount === 1) details.appendChild(queryFields(value, context));
+    });
+    return details;
+  }
+
+  function appendIdCopy(summary, label, value, onError) {
+    if (value == null || value === '') return;
+    var copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'copy-btn';
+    copy.textContent = label;
+    copy.onclick = function (event) {
+      event.preventDefault();
+      copyText(String(value)).then(function () { flashCopied(copy); }).catch(onError);
+    };
+    summary.appendChild(copy);
+  }
+
+  function queryFields(value, context) {
+    if (Array.isArray(value)) {
+      if (!value.length) return document.createTextNode('空列表');
+      var wrapper = document.createElement('div');
+      var list = document.createElement('ol');
+      list.className = 'query-items';
+      wrapper.appendChild(list);
+      var permissionList = value === context.permissionItems;
+      function isAuthorized(item) {
+        return !!item && (item.auth_status === 1 || item.auth_status === '1');
+      }
+      if (permissionList) {
+        value = value.slice().sort(function (a, b) { return Number(isAuthorized(a)) - Number(isAuthorized(b)); });
+      }
+      var offset = 0;
+      function show() {
+        list.replaceChildren();
+        list.start = offset + 1;
+        value.slice(offset, offset + 10).forEach(function (item, index) {
+          var row = document.createElement('li');
+          var itemView = foldQueryItem(item, '第 ' + (offset + index + 1) + ' 项', context);
+          row.appendChild(itemView);
+          if (permissionList && !isAuthorized(item)) {
+            row.className = 'permission-denied';
+            var heading = itemView.firstElementChild || row;
+            heading.prepend(document.createTextNode('未授权 · '));
+          }
+          if (context.label === '子频道列表' && item && (item.id || item.channel_id)) {
+            appendIdCopy(itemView.firstElementChild, '复制子频道 ID', item.id || item.channel_id, context.copyError);
+          } else if (context.label === '成员列表' && item && item.user) {
+            appendIdCopy(itemView.firstElementChild, '复制成员 ID', item.user.id, context.copyError);
+            appendIdCopy(itemView.firstElementChild, '复制 union_openid', item.user.union_openid, context.copyError);
+          }
+          list.appendChild(row);
+        });
+        if (pager) pager.update(Math.floor(offset / 10) + 1, offset > 0, offset + 10 < value.length);
+      }
+      var pager;
+      if (value.length > 10) {
+        pager = queryPager(function () { offset -= 10; show(); }, function () { offset += 10; show(); });
+        wrapper.appendChild(pager.node);
+      }
+      show();
+      return wrapper;
+    }
+    if (value !== null && typeof value === 'object') {
+      var fields = document.createElement('dl');
+      fields.className = 'query-fields';
+      Object.entries(value).forEach(function (entry) {
+        var key = document.createElement('dt');
+        key.textContent = (Object.hasOwn(queryLabels, entry[0]) ? queryLabels[entry[0]] : '扩展字段') + '（' + entry[0] + '）';
+        var cell = document.createElement('dd');
+        // 列表展开后直接按条目浏览，嵌套对象可再展开一层。
+        if (Array.isArray(entry[1])) key.textContent += ' · ' + entry[1].length + ' 项';
+        if (context.member && entry[0] === 'roles' && Array.isArray(entry[1])) {
+          cell.textContent = entry[1].map(function (id) {
+            if (!context.roleNames) return '未识别（' + id + '）';
+            var key = String(id);
+            var name = context.roleNames.has(key) ? context.roleNames.get(key) || '未命名身份组' : '旧版频道等级';
+            return name + '（' + id + '）';
+          }).join('，') || '无';
+        } else {
+          cell.appendChild(Array.isArray(entry[1]) ? queryFields(entry[1], context) : foldQueryItem(entry[1], key.textContent, context));
+        }
+        fields.append(key, cell);
+      });
+      return fields.childElementCount ? fields : document.createTextNode('空对象');
+    }
+    return document.createTextNode(value === null ? '无' : value === '' ? '空字符串' : String(value));
+  }
+
+  function queryPager(back, forward) {
+    var nav = document.createElement('div');
+    nav.className = 'query-pager';
+    var prev = document.createElement('button');
+    var next = document.createElement('button');
+    var count = document.createElement('span');
+    prev.type = next.type = 'button';
+    prev.textContent = '上一页';
+    next.textContent = '下一页';
+    prev.onclick = back;
+    next.onclick = forward;
+    nav.append(prev, count, next);
+    return {node: nav, update: function (page, hasPrev, hasNext) {
+      count.textContent = '第 ' + page + ' 页';
+      prev.disabled = !hasPrev;
+      next.disabled = !hasNext;
+    }};
+  }
+
+  function parseQueryPage(raw) {
+    return JSON.parse(raw, function (key, value, context) {
+      return typeof value === 'number' && !Number.isSafeInteger(value) && context ? context.source : value;
+    });
+  }
+
+  function renderQueryResult(data, view) {
+    var result = el(view + '-result');
+    result.replaceChildren();
+    var request = queryRequest[view];
+    var appid = el('channel-appid').value;
+    if (data.errors && data.errors.length) {
+      var error = document.createElement('p');
+      error.className = 'warn';
+      error.textContent = data.errors.join('；');
+      result.appendChild(error);
+    }
+    var responses = data.raw_responses || {};
+    var roleData = responses['身份组列表'] ? parseQueryPage(responses['身份组列表']) : {};
+    var roles = Array.isArray(roleData) ? roleData : (roleData || {}).roles;
+    var roleNames = Array.isArray(roles) ? new Map(roles.map(function (role) { return [String(role.id), role.name]; })) : null;
+    Object.entries(responses).forEach(function (entry) {
+      // 单成员查询读取频道身份组是为了匹配名称。
+      if (entry[0] === '身份组列表' && Object.hasOwn(responses, '成员详情')) return;
+      var context = {label: entry[0], member: ['成员列表', '成员详情'].includes(entry[0]), roleNames: roleNames,
+        copyError: function (err) { if (request === queryRequest[view]) setQueryStatus('复制失败：' + friendlyError(err), 'err', view); }};
+      var section = document.createElement('details');
+      section.className = 'query-dataset';
+      var heading = document.createElement('summary');
+      var value = parseQueryPage(entry[1]);
+      if (entry[0] === '接口权限' && value) context.permissionItems = Array.isArray(value) ? value : value.apis;
+      function updateHeading() {
+        var listKey = {'身份组列表':'roles', '接口权限':'apis', '精华列表':'message_ids', '帖子列表':'threads'}[entry[0]];
+        var items = Array.isArray(value) ? value : value && (value[listKey] || value.data);
+        heading.textContent = entry[0];
+        if (Array.isArray(items)) heading.textContent += entry[0] === '成员列表' ? '（本页 ' + items.length + ' 人）' : '（' + items.length + ' 项）';
+      }
+      updateHeading();
+      var fields = document.createElement('div');
+      section.append(heading, fields);
+      section.addEventListener('toggle', function () {
+        if (section.open && !fields.childNodes.length) fields.appendChild(queryFields(value, context));
+      });
+      var details = document.createElement('details');
+      details.className = 'raw-response';
+      var summary = document.createElement('summary');
+      summary.textContent = entry[0] + '原始数据';
+      var pre = document.createElement('pre');
+      pre.textContent = entry[1];
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-btn';
+      button.textContent = '复制原始 JSON';
+      button.addEventListener('click', function () {
+        copyText(pre.textContent).then(function () { flashCopied(button); })
+          .catch(function (err) { if (request === queryRequest[view]) setQueryStatus('复制失败：' + friendlyError(err), 'err', view); });
+      });
+      details.append(summary, button, pre);
+      if (entry[0] === '成员列表' && data.members_next_after) {
+        var pages = [{raw: entry[1], next_after: data.members_next_after}];
+        var current = 0;
+        var loading = false;
+        function showPage() {
+          var page = pages[current];
+          pre.textContent = page.raw;
+          value = parseQueryPage(page.raw);
+          updateHeading();
+          fields.replaceChildren(queryFields(value, context));
+          pager.update(current + 1, !loading && current > 0, !loading && (current + 1 < pages.length || !!page.next_after));
+        }
+        var pager = queryPager(function () { current--; showPage(); }, async function () {
+          if (loading) return;
+          if (current + 1 < pages.length) { current++; showPage(); return; }
+          var last = pages[current];
+          if (!last.next_after) return;
+          loading = true;
+          pager.update(current + 1, false, false);
+          try {
+            var params = new URLSearchParams({appid: appid, guild_id: data.guild_id, after: last.next_after});
+            var response = await fetch(GUILD_API + '?' + params.toString(), {credentials: 'same-origin'});
+            var page = await readResponse(response);
+            if (request !== queryRequest[view]) return;
+            if (!page.ok) throw new Error(page.error || '读取成员失败');
+            if (!page.count) {
+              last.next_after = '';
+              setQueryStatus('成员列表已全部读取', 'ok', view);
+            } else {
+              if (pages.some(function (p) { return p.next_after === page.next_after; })) page.next_after = '';
+              pages.push(page);
+              current++;
+              setQueryStatus('已读取成员列表第 ' + (current + 1) + ' 页', 'ok', view);
+            }
+          } catch (err) {
+            if (request === queryRequest[view]) setQueryStatus('分页读取失败：' + friendlyError(err), 'err', view);
+          } finally {
+            loading = false;
+            if (request === queryRequest[view]) showPage();
+          }
+        });
+        pager.update(1, false, true);
+        section.appendChild(pager.node);
+      }
+      section.appendChild(details);
+      result.appendChild(section);
+    });
+    result.classList.remove('hidden');
+  }
+
+  function channelMatches(channel, filter) {
+    if (filter === 'text') return channel.is_text;
+    return filter === 'all' || String(channel.type) === filter;
+  }
+
+  function groupMatchesSource(group, filter) {
+    if (filter === 'api') return group.source === 'api' || group.source === 'both';
+    if (filter === 'local') return group.source === 'local' && !group.orphan;
+    if (filter === 'both') return group.source === 'both';
+    if (filter === 'api-only') return group.source === 'api';
+    if (filter === 'orphan') return !!group.orphan;
+    return true;
+  }
+
+  function pagerHtml(totalGroups, page, totalPages, unit) {
+    if (totalPages <= 1) return '';
+    return '<div class="list-pager"><span>第 ' + esc(page) + ' / ' + esc(totalPages)
+      + ' 页，共 ' + esc(totalGroups) + ' ' + esc(unit || '个分组') + '</span><span class="pager-actions">'
+      + '<button type="button" data-page="first"' + (page <= 1 ? ' disabled' : '') + '>首页</button>'
+      + '<button type="button" data-page="prev"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>'
+      + '<button type="button" data-page="next"' + (page >= totalPages ? ' disabled' : '') + '>下一页</button>'
+      + '<button type="button" data-page="last"' + (page >= totalPages ? ' disabled' : '') + '>末页</button>'
+      + '</span></div>';
+  }
+
+  function renderChannelList() {
+    var result = el('list-result');
+    if (!state.listLoaded) {
+      result.innerHTML = '<div class="empty">正在加载频道列表…</div>';
+      return;
+    }
+    var groups = state.guilds.concat(state.orphans);
+    var live = state.live || {};
+    var typeFilter = el('list-type').value || 'all';
+    var keyword = el('list-search').value.trim().toLowerCase();
+    var sourceFilter = el('list-source').value || 'all';
+    var matched = [];
+    groups.forEach(function (group) {
+      if (!groupMatchesSource(group, sourceFilter)) return;
+      var allChannels = group.channels || [];
+      if (keyword && (group.orphan || group.name === group.guild_id || !String(group.name || '').toLowerCase().includes(keyword))) return;
+      var channels = allChannels.filter(function (channel) {
+        return channelMatches(channel, typeFilter);
+      });
+      if (!channels.length && typeFilter !== 'all') return;
+      matched.push({ group: group, channels: channels });
+    });
+
+    var pageSize = Number(state.listPageSize) || 10;
+    var totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+    if (state.listPage > totalPages) state.listPage = totalPages;
+    if (state.listPage < 1) state.listPage = 1;
+    state.listTotalPages = totalPages;
+    var start = (state.listPage - 1) * pageSize;
+    var html = '';
+    matched.slice(start, start + pageSize).forEach(function (entry) {
+      var group = entry.group;
+      var channels = entry.channels;
+      var visibleText = channels.filter(function (channel) { return channel.is_text; }).length;
+      html += '<div class="guild-card">';
+      html += '<div class="guild-head"><div class="guild-title">'
+        + '<span class="guild-initial" aria-hidden="true">' + esc(Array.from(group.name || '#')[0])
+        + (/^https?:\/\//i.test(group.icon || '') ? '<img src="' + esc(group.icon) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '')
+        + '</span><div class="guild-identity">'
+        + '<span class="guild-name">' + esc(group.name || group.guild_id || '未命名频道') + '</span>'
+        + '<div class="guild-id"><code>' + esc(group.guild_id || '无频道 ID') + '</code>'
+        + (group.guild_id ? '<button type="button" class="copy-btn" data-copy="' + esc(group.guild_id) + '" title="复制频道号">复制</button>' : '')
+        + '</div></div></div><div class="guild-meta"><span>' + esc(channels.length) + ' 个子频道</span>'
+        + sourceBadge(group.source)
+        + (group.orphan ? '<span class="tag" title="本地快照中的子频道所属频道未在接口返回或本地频道快照中，单独归档">未归档</span>' : '')
+        + (group.live_channels_loaded === false ? '<span class="tag">接口子频道未加载</span>' : '')
+        + '<span class="tag">文字 ' + esc(visibleText) + '</span>'
+        + (group.guild_id && !group.orphan ? '<button class="copy-btn" data-query="' + esc(group.guild_id) + '">查看资料</button>' : '')
+        + '</div></div></div>';
+    });
+
+    var warnings = (live.errors || []).map(function (item) {
+      return '<div class="warn">' + esc(item) + '</div>';
+    }).join('');
+    var emptyText = groups.length
+      ? '没有匹配的频道'
+      : '暂无频道数据，收到频道事件、按 ID 查询或打开接口查询后会出现在这里';
+    var pagerUnit = sourceFilter === 'all'
+      ? '个分组'
+      : (sourceFilter === 'orphan' ? '个未归档分组' : '个频道');
+    result.innerHTML = warnings
+      + (matched.length ? html : '<div class="empty">' + emptyText + '</div>')
+      + pagerHtml(matched.length, state.listPage, totalPages, pagerUnit);
+  }
+
+  function promptListBot() {
+    setListStatus(state.bots.length ? '选择机器人后自动加载频道目录。' : '当前没有可用的 QQ 频道机器人。');
+    el('list-result').replaceChildren();
+  }
+
+  function showDirectory() {
+    if (!el('channel-appid').value) promptListBot();
+    else if (!state.listLoaded && !el('list-refresh').disabled) loadChannelList();
+  }
+
+  function showCounts(totals, live) {
+    el('count-label').textContent = !totals ? '频道数' : live.requested ? '接口频道数' : '本地快照频道数';
+    el('count-guild').textContent = !totals ? '—' : live.requested
+      ? (live.guilds_loaded ? totals.api_guild_count : '—') : totals.local_guild_count;
+  }
+
+  function resetBotResults() {
+    queryRequest.query++;
+    queryRequest.subquery++;
+    listRequest++;
+    el('query-btn').disabled = false;
+    el('list-refresh').disabled = false;
+    el('query-result').classList.add('hidden');
+    el('subquery-result').replaceChildren();
+    el('subquery-result').classList.add('hidden');
+    el('subquery-btn').disabled = el('subquery-id').readOnly = true;
+    el('subquery-hint').textContent = '';
+    el('subquery-id').value = '';
+    el('query-member-id').value = '';
+    el('subquery-load').disabled = !el('channel-appid').value;
+    el('subquery-directory').textContent = '';
+    setQueryStatus('', '', 'subquery');
+    setQueryStatus('');
+    state.listLoaded = false;
+    el('list-result').replaceChildren();
+    showCounts(null);
+  }
+
+  function loadChannelList() {
+    var request = ++listRequest;
+    var withLive = el('list-live').checked;
+    var appid = el('channel-appid').value;
+    if (!appid) {
+      promptListBot();
+      return;
+    }
+    var params = new URLSearchParams();
+    params.set('live', withLive ? '1' : '0');
+    params.set('appid', appid);
+
+    var snapshots = state.config.snapshots_enabled !== false;
+    setListStatus(withLive ? (snapshots ? '正在读取本地快照并查询接口…' : '正在查询接口…') : '正在加载目录…');
+    el('list-refresh').disabled = true;
+    fetch(LIST_API + '?' + params.toString(), { credentials: 'same-origin' })
+      .then(readResponse)
+      .then(function (data) {
+        if (request !== listRequest) return;
+        if (!data || data.ok !== true) throw new Error((data && data.error) || '加载频道列表失败');
+        state.guilds = Array.isArray(data.guilds) ? data.guilds : [];
+        state.orphans = Array.isArray(data.orphan_groups) ? data.orphan_groups : [];
+        state.totals = data.totals || {};
+        state.live = data.live || {};
+        showCounts(state.totals, state.live);
+        state.listLoaded = true;
+        state.listPage = 1;
+        el('list-source').value = state.live.guilds_loaded ? 'api' : 'all';
+        renderChannelList();
+        if (!withLive) {
+          setListStatus(snapshots ? '已加载本地快照' : '频道快照已关闭，可勾选「同时查询接口」查看频道。', 'ok');
+        } else if ((state.live.errors || []).length) {
+          setListStatus('已加载，接口部分查询失败', 'err');
+        } else {
+          setListStatus(snapshots ? '已加载本地快照与接口数据' : '已加载接口数据', 'ok');
+        }
+      })
+      .catch(function (err) {
+        if (request !== listRequest) return;
+        state.listLoaded = true;
+        state.guilds = [];
+        state.orphans = [];
+        state.totals = {};
+        showCounts(null);
+        state.live = null;
+        el('list-result').innerHTML = '<div class="warn">' + esc(friendlyError(err)) + '</div>';
+        setListStatus('加载失败：' + friendlyError(err), 'err');
+      })
+      .then(function () {
+        if (request === listRequest) el('list-refresh').disabled = false;
+      });
+  }
+
+  async function loadSubchannels() {
+    var appid = el('channel-appid').value;
+    if (!appid) { setQueryStatus('请先选择机器人。', 'err', 'subquery'); return; }
+    var request = ++queryRequest.subquery;
+    el('subquery-load').disabled = true;
+    el('subquery-btn').disabled = el('subquery-id').readOnly = true;
+    el('subquery-result').replaceChildren();
+    el('subquery-directory').textContent = '正在获取全部频道及各频道的子频道列表…';
+    setQueryStatus('', '', 'subquery');
+    try {
+      var params = new URLSearchParams({appid: appid, load: '1'});
+      var response = await fetch(SUBCHANNEL_API + '?' + params.toString(), {credentials: 'same-origin'});
+      var data = await readResponse(response);
+      if (request !== queryRequest.subquery) return;
+      if (!data.ok) throw new Error(data.error || '获取目录失败');
+      el('subquery-directory').textContent = '已获取 ' + data.guild_count + ' 个频道、' + data.channel_count + ' 个子频道。';
+      el('subquery-btn').disabled = el('subquery-id').readOnly = false;
+      el('subquery-hint').textContent = '';
+    } catch (err) {
+      if (request === queryRequest.subquery) {
+        el('subquery-directory').textContent = '';
+        setQueryStatus(friendlyError(err), 'err', 'subquery');
+      }
+    } finally {
+      if (request === queryRequest.subquery) el('subquery-load').disabled = false;
+    }
+  }
+
+  function queryGuild(view) {
+    view = view || 'query';
+    var sub = view === 'subquery';
+    if (sub && el('subquery-id').readOnly) {
+      showSubqueryHint();
+      return;
+    }
+    var identifier = el(view + '-id').value.trim();
+    if (!identifier) {
+      setQueryStatus(sub ? '请输入子频道 ID' : '请输入频道 ID', 'err', view);
+      return;
+    }
+    var appid = el('channel-appid').value;
+    if (!appid) {
+      setQueryStatus(state.bots.length ? '请选择 QQ 频道机器人后查询' : '没有可用的 QQ 频道机器人，无法查询', 'err', view);
+      return;
+    }
+    var params = new URLSearchParams();
+    params.set('id', identifier);
+    if (!sub && el('query-member-id').value.trim()) params.set('member_id', el('query-member-id').value.trim());
+    params.set('appid', appid);
+    var request = ++queryRequest[view];
+
+    setQueryStatus('正在查询…', '', view);
+    el(view + '-result').classList.add('hidden');
+    el(view + '-btn').disabled = true;
+    fetch((sub ? SUBCHANNEL_API : GUILD_API) + '?' + params.toString(), { credentials: 'same-origin' })
+      .then(readResponse)
+      .then(function (data) {
+        if (request !== queryRequest[view]) return;
+        if (!data || data.ok !== true) throw new Error((data && data.error) || '查询失败');
+        renderQueryResult(data, view);
+        setQueryStatus('查询完成', 'ok', view);
+      })
+      .catch(function (err) {
+        if (request !== queryRequest[view]) return;
+        el(view + '-result').classList.add('hidden');
+        setQueryStatus('查询失败：' + friendlyError(err), 'err', view);
+      })
+      .then(function () {
+        if (request === queryRequest[view]) el(view + '-btn').disabled = false;
+      });
+  }
+
+  function switchTab(name) {
+    activeView = name;
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      var selected = tab.dataset.tab === name;
+      tab.classList.toggle('active', selected);
+      tab.setAttribute('aria-pressed', String(selected));
+      el(tab.getAttribute('aria-controls')).classList.toggle('hidden', !selected);
+      if (selected) el('view-title').textContent = tab.textContent;
+    });
+    el('bot-field').hidden = name === 'config';
+    if (name === 'channel' && state.config) showDirectory();
+  }
+
+  el('owner-group').addEventListener('change', function (event) {
+    state.group = event.target.value;
+    renderOwners();
+  });
+
+  el('owner-add-group').addEventListener('click', function () {
+    var appid = window.prompt('输入机器人的 appid，或输入 * 表示所有机器人');
+    if (appid === null) return;
+    appid = appid.trim();
+    if (!appid) { window.alert('appid 不能为空'); return; }
+    if (/\s/.test(appid)) { window.alert('appid 不能包含空白字符'); return; }
+    if (!state.owners[appid]) state.owners[appid] = [];
+    state.group = appid;
+    renderGroups();
+    renderOwners();
+  });
+
+  function addOwner() {
+    var input = el('owner-input');
+    var uid = input.value.trim();
+    if (!uid) return;
+    var ids = state.owners[state.group] || [];
+    if (ids.indexOf(uid) === -1) ids.push(uid);
+    state.owners[state.group] = ids;
+    input.value = '';
+    renderOwners();
+  }
+
+  el('owner-add').addEventListener('click', addOwner);
+  el('owner-input').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); addOwner(); }
+  });
+  el('reload').addEventListener('click', load);
+  el('save').addEventListener('click', save);
+  el('query-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    queryGuild();
+  });
+  el('subquery-load').addEventListener('click', loadSubchannels);
+  function showSubqueryHint() {
+    if (el('subquery-id').readOnly) el('subquery-hint').textContent = '请先点击「获取全部子频道列表」，加载成功后即可输入子频道 ID。';
+  }
+  el('subquery-id').addEventListener('focus', showSubqueryHint);
+  el('subquery-id').addEventListener('click', showSubqueryHint);
+  el('subquery-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    queryGuild('subquery');
+  });
+  el('list-refresh').addEventListener('click', loadChannelList);
+  el('open-snapshot-config').addEventListener('click', function () {
+    switchTab('config');
+    el('snapshots-enabled').focus();
+  });
+  el('snapshots-enabled').addEventListener('change', async function () {
+    var enabled = this.checked;
+    var removeSaved = !enabled && window.confirm('是否删除所有机器人已保存的频道和子频道快照？确定将永久删除，取消将保留数据。两种选择都会关闭频道快照。');
+    var status = el('snapshot-status');
+    this.disabled = true;
+    status.textContent = '正在保存…';
+    try {
+      var response = await fetch(API, {
+        method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({snapshots_enabled: enabled, delete_snapshots: removeSaved})
+      });
+      var data = await readResponse(response);
+      if (!data.ok) throw new Error(data.error || '保存失败');
+      state.config.snapshots_enabled = data.config.snapshots_enabled;
+      this.checked = state.config.snapshots_enabled;
+      status.textContent = data.warning || (enabled ? '频道快照已开启。' : removeSaved ? '频道快照已关闭，已删除保存的数据。' : '频道快照已关闭，已保留保存的数据。');
+      if (el('channel-appid').value) loadChannelList();
+    } catch (err) {
+      this.checked = state.config.snapshots_enabled !== false;
+      status.textContent = '保存失败：' + friendlyError(err);
+    } finally {
+      this.disabled = false;
+    }
+  });
+  el('list-search').addEventListener('input', function () {
+    state.listPage = 1;
+    renderChannelList();
+  });
+  el('list-type').addEventListener('change', function () {
+    state.listPage = 1;
+    renderChannelList();
+  });
+  el('list-source').addEventListener('change', function () {
+    state.listPage = 1;
+    renderChannelList();
+  });
+  el('list-page-size').addEventListener('change', function () {
+    state.listPageSize = Number(this.value) || 10;
+    state.listPage = 1;
+    renderChannelList();
+  });
+  el('list-live').addEventListener('change', function () {
+    if (el('channel-appid').value) loadChannelList();
+    else promptListBot();
+  });
+  el('channel-appid').addEventListener('change', function () {
+    resetBotResults();
+    if (activeView === 'channel') showDirectory();
+  });
+  el('list-result').addEventListener('error', function (event) {
+    if (event.target.matches('.guild-initial img')) event.target.remove();
+  }, true);
+  el('list-result').addEventListener('click', function (event) {
+    var inspect = event.target.closest('[data-query]');
+    if (inspect) {
+      switchTab('query');
+      el('query-id').value = inspect.dataset.query;
+      el('query-member-id').value = '';
+      el('query-id').focus();
+      queryGuild();
+      return;
+    }
+    var pageBtn = event.target.closest ? event.target.closest('[data-page]') : null;
+    if (pageBtn) {
+      if (pageBtn.disabled) return;
+      var action = pageBtn.getAttribute('data-page');
+      if (action === 'first') state.listPage = 1;
+      else if (action === 'prev') state.listPage = Math.max(1, state.listPage - 1);
+      else if (action === 'next') state.listPage = Math.min(state.listTotalPages, state.listPage + 1);
+      else if (action === 'last') state.listPage = state.listTotalPages;
+      renderChannelList();
+      return;
+    }
+    var copyBtn = event.target.closest ? event.target.closest('.copy-btn') : null;
+    if (copyBtn) {
+      var value = copyBtn.getAttribute('data-copy') || '';
+      if (!value) return;
+      copyText(value).then(function () {
+        flashCopied(copyBtn);
+      }).catch(function (err) {
+        setListStatus('复制失败：' + friendlyError(err), 'err');
+      });
+      return;
+    }
+  });
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () { switchTab(tab.getAttribute('data-tab')); });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
